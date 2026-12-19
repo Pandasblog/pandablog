@@ -1,6 +1,21 @@
 # Panda Blog charter
 
-- Official hosted blogs remain free forever: no premium plans or paywalled publishing features.
+## Our commitment
+
+Panda Blog is built on the belief that having a little corner of the internet should not have to cost money.
+
+We aim to keep blogging free, fast, accessible and independent. Rather than building an expensive platform and passing its costs on to writers, we focus on engineering a platform that costs as little as possible to operate.
+
+Free access is not a promotional offer or a temporary stage in our development. It is a fundamental goal of Panda Blog.
+
+If circumstances ever make completely free hosting unsustainable, we will remain guided by the same principles of affordability, transparency and independence.
+
+Your writing belongs to you. It always will.
+
+## Operating principles
+
+- Official hosted blogging is free at launch, with no premium plans or paywalled publishing features. Keeping it free indefinitely is the objective.
+- Any future departure from this policy requires an explicit owner decision, a transparent explanation, reasonable advance notice and a practical export or migration path. It is not an approved or planned change.
 - No third-party advertising or advertising trackers.
 - Authors keep ownership of their content and can export it.
 - Community contributions are welcome after licensing review.
