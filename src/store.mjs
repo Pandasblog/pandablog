@@ -7,6 +7,7 @@ PRAGMA foreign_keys=ON;
 CREATE TABLE IF NOT EXISTS blogs(slug TEXT PRIMARY KEY,title TEXT NOT NULL,description TEXT NOT NULL,lang TEXT NOT NULL,footer INTEGER NOT NULL,mascot INTEGER NOT NULL,created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS posts(blog TEXT NOT NULL REFERENCES blogs(slug),slug TEXT NOT NULL,revision INTEGER NOT NULL,title TEXT NOT NULL,body TEXT NOT NULL,state TEXT NOT NULL CHECK(state IN ('draft','published','withdrawn')),published_at TEXT, PRIMARY KEY(blog,slug));
 CREATE TABLE IF NOT EXISTS revisions(blog TEXT NOT NULL,slug TEXT NOT NULL,revision INTEGER NOT NULL,title TEXT NOT NULL,body TEXT NOT NULL,state TEXT NOT NULL,published_at TEXT,PRIMARY KEY(blog,slug,revision),FOREIGN KEY(blog,slug) REFERENCES posts(blog,slug));
+CREATE TABLE IF NOT EXISTS publication_cache(root TEXT PRIMARY KEY,release TEXT NOT NULL,render_key TEXT NOT NULL,metadata TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS outbox(id INTEGER PRIMARY KEY AUTOINCREMENT,blog TEXT NOT NULL,slug TEXT NOT NULL,revision INTEGER NOT NULL,status TEXT NOT NULL DEFAULT 'queued' CHECK(status IN ('queued','published')),UNIQUE(blog,slug,revision));
 `;
 const bounded=(v,n)=>{if(typeof v!=='string'||Buffer.byteLength(v)>n||/[\x00-\x08\x0b\x0c\x0e-\x1f]/.test(v))throw Error('Invalid text or text limit exceeded');return v;};
@@ -34,4 +35,24 @@ export function savePost(db,blog,input){
 }
 export function publication(db,blog){
   return db.prepare(`SELECT r.* FROM revisions r JOIN (SELECT slug,max(revision) AS revision FROM outbox WHERE blog=? GROUP BY slug) o ON r.slug=o.slug AND r.revision=o.revision WHERE r.blog=? AND r.state='published'`).all(blog,blog);
+}
+
+// Read only immutable publication identifiers for unchanged blogs; no Markdown bodies.
+export function publicationIdentities(db){
+  return db.prepare(`SELECT r.blog,r.slug,r.revision,r.published_at FROM revisions r
+    JOIN (SELECT blog,slug,max(revision) AS revision FROM outbox GROUP BY blog,slug) o
+    ON r.blog=o.blog AND r.slug=o.slug AND r.revision=o.revision
+    WHERE r.state='published' ORDER BY r.blog,r.slug`).all();
+}
+// One bounded query for the changed set, not one query per blog.
+export function publicationBatch(db,blogs){
+  if(!blogs.length)return new Map();
+  const markers=blogs.map(()=>'?').join(',');
+  const rows=db.prepare(`SELECT r.* FROM revisions r JOIN
+    (SELECT blog,slug,max(revision) AS revision FROM outbox WHERE blog IN (${markers}) GROUP BY blog,slug) o
+    ON r.blog=o.blog AND r.slug=o.slug AND r.revision=o.revision
+    WHERE r.state='published' ORDER BY r.blog,r.slug`).all(...blogs);
+  const result=new Map(blogs.map(b=>[b,[]]));
+  for(const row of rows)result.get(row.blog).push(row);
+  return result;
 }
