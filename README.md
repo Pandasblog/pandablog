@@ -4,7 +4,7 @@
 
 Minimal by design. Fast by architecture. Independent by principle.
 
-Panda Blog is an independent, community-driven blogging platform in development. Official hosted blogging will remain free, without paid plans or third-party advertising.
+Panda Blog is an independent, community-driven blogging platform in development. We aim to keep official hosted blogging free, without premium feature tiers or third-party advertising. Free access is a fundamental goal, not a promotional offer. Our [commitment](CHARTER.md#our-commitment) explains how we approach sustainable hosting.
 
 ## Project status
 
