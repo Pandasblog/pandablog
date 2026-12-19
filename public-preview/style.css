@@ -1,0 +1,14 @@
+*{box-sizing:border-box}
+:root{color-scheme:light dark;--paper:#faf9f5;--ink:#242a24;--muted:#566456;--green:#285b40;--line:#d9dfd4}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.page{max-width:48rem;min-height:100svh;margin:auto;padding:clamp(1.5rem,5vw,3rem);display:flex;flex-direction:column}
+.brand{font-weight:650;font-size:1.05rem;display:flex;align-items:center;gap:.65rem}
+.mascot{font-size:1.35rem;color:var(--green)}
+section{margin:auto 0;padding:4rem 0}
+.status{font-size:.88rem;color:var(--green);font-weight:600;margin:0 0 1.25rem}
+h1{font-family:Georgia,"Times New Roman",serif;font-weight:400;line-height:1.02;letter-spacing:-.045em;font-size:clamp(3rem,9vw,5.7rem);margin:0 0 1.5rem}
+.intro{max-width:33rem;font-size:clamp(1.05rem,2.5vw,1.25rem);line-height:1.7;color:var(--muted);margin:0 0 2rem}
+.project{display:inline-flex;align-items:center;gap:.6rem;color:var(--green);font-weight:600;text-decoration:underline;text-underline-offset:.24em;min-height:44px}
+a:focus-visible{outline:2px solid var(--green);outline-offset:5px}
+footer{border-top:1px solid var(--line);padding:1.25rem 0;color:var(--muted);font-size:.82rem;line-height:1.65}
+@media(prefers-color-scheme:dark){:root{--paper:#191e1a;--ink:#f2f3eb;--muted:#b3c0b4;--green:#a0d1a9;--line:#3a453a}}
