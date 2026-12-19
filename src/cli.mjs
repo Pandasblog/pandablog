@@ -1,7 +1,7 @@
 import {readFileSync,realpathSync,existsSync} from 'node:fs';
 import {resolve,dirname,basename,join} from 'node:path';
 import {openStore,createBlog,savePost} from './store.mjs';
-import {publish,exportStatic,exportSource} from './publish.mjs';
+import {publish,exportStatic,exportSource,publicationStatus} from './publish.mjs';
 const [command,...args]=process.argv.slice(2);
 const config=()=>{if(!process.env.PANDA_ORIGIN||!process.env.PANDA_BRAND_ORIGIN)throw Error('Set PANDA_ORIGIN and PANDA_BRAND_ORIGIN');return [process.env.PANDA_ORIGIN,process.env.PANDA_BRAND_ORIGIN];};
 function physical(path){path=resolve(path);if(existsSync(path))return realpathSync(path);const parent=dirname(path);return parent===path?path:join(physical(parent),basename(path));}
@@ -23,7 +23,7 @@ try{
     case 'publish':{const {manifest,...summary}=publish(db,publicRoot,...config());result=summary;break;}
     case 'export-static':result={files:exportStatic(db,args[1],args[0],...config()).length};break;
     case 'export-source':if(overlaps(physical(args[1]),publicRoot))throw Error('Private backup cannot overlap public root');exportSource(db,args[0],args[1]);result={privateBackup:true};break;
-    case 'status':result=db.prepare('SELECT status,count(*) AS count FROM outbox GROUP BY status').all();break;
+    case 'status':result=publicationStatus(db,publicRoot);break;
   }
   console.log(JSON.stringify(result,null,2));
 }catch(e){console.error(e.message);process.exitCode=1;}finally{db?.close();}
