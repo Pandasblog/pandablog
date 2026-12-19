@@ -1,9 +1,6 @@
 name: Import audited historical baseline
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths: ['.github/workflows/import-mit-baseline.yml']
 permissions:
   contents: write
 jobs:
@@ -12,6 +9,8 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
       - name: Fetch only pinned historical source and preserve exact tree
         shell: bash
         run: |
@@ -19,7 +18,7 @@ jobs:
           sha=3a5d9d4971987222128a325d857eb9f9fd8d37c0
           tree=de429a8b3845de21135bc79c93c88ed10e933c15
           ref=refs/heads/upstream/mit-baseline
-          git fetch --no-tags --depth=1 https://github.com/HermanMartinus/bearblog.git "$sha"
+          git fetch --no-tags https://github.com/HermanMartinus/bearblog.git "$sha"
           test "$(git rev-parse FETCH_HEAD)" = "$sha"
           test "$(git rev-parse "FETCH_HEAD^{tree}")" = "$tree"
           test "$(git rev-parse FETCH_HEAD:LICENSE.md)" = fe30d54d9620a7c4848f32e8d84534b89e0f2800
