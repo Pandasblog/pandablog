@@ -1,11 +1,12 @@
 import {mkdirSync,writeFileSync,renameSync,symlinkSync,rmSync,readdirSync,readlinkSync,realpathSync,lstatSync,chmodSync} from 'node:fs';
 import {resolve,join,dirname} from 'node:path';
 import {createHash,randomUUID} from 'node:crypto';
-import {renderBlog,sharedFiles,origin,slug} from './render.mjs';
+import {renderBlog,sharedFiles,origin,slug,platformPage} from './render.mjs';
 import {publication,transact} from './store.mjs';
 export function snapshot(db,base,brand,onlyBlog=null){
   origin(base);origin(brand);
   const files=sharedFiles();
+  if(!onlyBlog){files.set("index.html",platformPage());files.set("about/index.html",platformPage(true));}
   const blogs=onlyBlog?db.prepare('SELECT * FROM blogs WHERE slug=?').all(slug(onlyBlog)):db.prepare('SELECT * FROM blogs ORDER BY slug').all();
   if(onlyBlog&&!blogs.length)throw Error('Blog does not exist');
   for(const b of blogs)for(const [path,body] of renderBlog(b,publication(db,b.slug),base,brand))files.set(path,body);
