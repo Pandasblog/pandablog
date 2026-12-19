@@ -1,0 +1,3 @@
+# Project engineering rules
+
+Use English and avoid em dashes in original project prose. Preserve licence texts and upstream notices verbatim. Respect the charter. No paid plans. Use original branding and UI; never copy newer restricted code. Pin dependencies and track provenance. Never include secrets, user data, unaudited binaries or third-party assets in a public release. Do not deploy before security gates pass. Use narrowly scoped branches and reviewable changes, run validation, report actual outcomes. Do not accept outside contributions before legal review and CLA gating. Keep repository private until the owner approves release after the gates.

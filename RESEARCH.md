@@ -1,0 +1,9 @@
+# Research register
+
+Historical baseline and licence: see PROVENANCE.md.
+
+Official Bear Blog changelog: https://docs.bearblog.dev/changelog/. The accessible snapshot lists functional changes through July 2026 (not a complete commit ledger). Post-baseline research targets: analytics and favicon improvements, original media upload, security updates, proxy and static voting, plugin architecture, CDN caching and monitoring, rendering and discovery controls, bot protection, draft recovery and paste uploads, Markdown backups, tag/date filters, text search, protected subdomain fixes, dashboard saves, front matter and themes. The upstream reported approximately 60% faster loads from edge caching; this is not a Panda benchmark.
+
+Local upstream Git history inspected on 2026-12-19 includes later commit subjects through November 25, 2026: password-reset/CSRF/preview and media hardening, dependency updates, HEIC upload, IP handling, bot proof-of-work, CDN rate limiting and caching, configuration and provider abstraction, local SQLite, analytics/editor cleanup, discovery and draft-date updates. Some are removals or implementation changes, not necessarily features. Validate functional specifications independently. December improvements previously discussed are unverified and must not be represented as released; December 22 is future-dated at this writing. Management API, granular keys, author metadata, custom-domain redirects and multilingual discovery remain independent Panda proposals unless verified separately.
+
+Other research candidates: Ghost for writer workflows, Hugo/Zola/Astro/Eleventy for rendering and minimal delivery, Mataroa for portability, WriteFreely for low-resource publishing and federation, Publii for static publishing, WordPress for extensibility. These are study targets, not code-adoption approvals. Check each component's licence and provenance first. Avoid copying proprietary designs or later restricted Bear source.
