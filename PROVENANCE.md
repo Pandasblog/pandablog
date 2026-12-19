@@ -10,4 +10,4 @@ Import policy: reproduce only the pinned tree, verify its Git tree hash, and ret
 
 For each external component record source URL, revision, licence, scope, purpose, and verification. For independently implemented functionality record a spec, authorship, tests and design decisions. Later upstream metadata and public documentation may inform functional requirements, not copying restricted implementations.
 
-Baseline source transfer to this repository is a separate pending verification step; this file does not certify that import has happened.
+The independently implemented Panda publishing prototype is developed in PR #1. The historical source was inspected locally; the full upstream tree is not authorized for redistribution by this project. Do not import or push the full upstream tree into this repository, regardless of visibility. Historical licence notices remain preserved. Review and record provenance before incorporating any specific eligible material.

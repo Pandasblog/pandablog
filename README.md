@@ -8,7 +8,7 @@ Panda Blog is an independent, community-driven blogging platform in development.
 
 ## Project status
 
-Private development and licensing review. The historical upstream source is pinned in [PROVENANCE.md](PROVENANCE.md). Do not deploy or publish this repository before the release gates are satisfied.
+Development preview; not a production service. Panda Blog's original core is source-available under Elastic License 2.0, not OSI-approved open source. External code contributions remain closed pending CLA activation. The historical upstream reference is documented in [PROVENANCE.md](PROVENANCE.md).
 
 - [Product charter](CHARTER.md)
 - [Roadmap](ROADMAP.md)
