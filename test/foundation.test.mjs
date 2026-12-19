@@ -120,3 +120,14 @@ test('status reports active usage without including private data',t=>{
  assert.equal(status.activeRelease,result.release);assert.equal(status.usage.files,result.files);
  assert.doesNotMatch(JSON.stringify(status),/PRIVATE SECRET/);
 });
+test('precomputed reading time, unique heading anchors and navigation exclude drafts',t=>{
+ const {db}=setup(t);
+ savePost(db,'one',post(0,'published','## Heading\n\n### Heading\n\n## Heading-2\n\nHello <script>bad</script>'));
+ savePost(db,'one',{slug:'older',title:'Another post',body:'Other',state:'published',expectedRevision:0});
+ savePost(db,'one',{slug:'private',title:'Secret heading',body:'## Private',state:'draft',expectedRevision:0});
+ const files=snapshot(db,base,brand),html=files.get('blog/one/hello/index.html');
+ assert.match(html,/1 min read/);assert.match(html,/aria-label="Table of contents"/);
+ for(const id of ['section-1-heading','section-2-heading','section-3-heading-2']){assert.match(html,new RegExp('id="'+id+'"'));assert.match(html,new RegExp('href="#'+id+'"'));}
+ assert.match(html,/Another post/);assert.doesNotMatch(html,/Secret heading|<script/);
+ const rss=files.get('blog/one/feed.xml');assert.match(rss,/Heading/);
+});

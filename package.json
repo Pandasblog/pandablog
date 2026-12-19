@@ -4,7 +4,8 @@
   "description": "Static-first independent blogging foundation",
   "scripts": {
     "test": "node --test",
-    "panda": "node src/cli.mjs"
+    "panda": "node src/cli.mjs",
+    "studio": "node src/studio.mjs"
   },
   "keywords": [],
   "author": "",
