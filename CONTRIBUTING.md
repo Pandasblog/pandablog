@@ -1,7 +1,9 @@
 # Contributing
 
-Community contributions will be welcomed once public release gates are met. The repository is currently private and not accepting outside contributions.
+Panda Blog is in development. External code contributions are temporarily closed, independently of repository visibility. Please do not submit code for incorporation until the maintainer announces that the contributor agreement and acceptance checks are active.
 
-Future pull requests must document intent, tests and licence/provenance. Do not submit restricted upstream code or secrets. Independently implement functionality using the pinned MIT baseline and compatible dependencies. Respect original notices and avoid unlicensed third-party assets.
+The project welcomes feedback and issue reports. Do not include secrets, private data or restricted upstream code. If you identify a security vulnerability, contact the maintainer privately rather than posting exploit details.
 
-A reviewed contributor licence agreement (CLA) and acceptance check will be required before merging outside contributions. See CLA-POLICY.md. A sign-off alone does not grant broad relicensing rights.
+When contributions open, every relevant rights holder must have accepted the approved agreement, with employer or corporate authorization where needed. Disclose intent, tests, provenance, third-party licences and material AI assistance. A commit sign-off alone is not an agreement. See [CLA policy](CLA-POLICY.md) and the [draft agreement](CLA/AGREEMENT.md).
+
+The project is source-available under its applicable licences, not OSI-approved open source. Maintainers may choose different terms for future versions of material they control. Contributors keep ownership of their own work; existing valid grants and upstream licences remain intact.
