@@ -1,0 +1,37 @@
+import {DatabaseSync} from 'node:sqlite';
+import {mkdirSync} from 'node:fs';
+import {dirname} from 'node:path';
+import {slug,phrases,mascots} from './render.mjs';
+export const schema=`
+PRAGMA foreign_keys=ON;
+CREATE TABLE IF NOT EXISTS blogs(slug TEXT PRIMARY KEY,title TEXT NOT NULL,description TEXT NOT NULL,lang TEXT NOT NULL,footer INTEGER NOT NULL,mascot INTEGER NOT NULL,created_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS posts(blog TEXT NOT NULL REFERENCES blogs(slug),slug TEXT NOT NULL,revision INTEGER NOT NULL,title TEXT NOT NULL,body TEXT NOT NULL,state TEXT NOT NULL CHECK(state IN ('draft','published','withdrawn')),published_at TEXT, PRIMARY KEY(blog,slug));
+CREATE TABLE IF NOT EXISTS revisions(blog TEXT NOT NULL,slug TEXT NOT NULL,revision INTEGER NOT NULL,title TEXT NOT NULL,body TEXT NOT NULL,state TEXT NOT NULL,published_at TEXT,PRIMARY KEY(blog,slug,revision),FOREIGN KEY(blog,slug) REFERENCES posts(blog,slug));
+CREATE TABLE IF NOT EXISTS outbox(id INTEGER PRIMARY KEY AUTOINCREMENT,blog TEXT NOT NULL,slug TEXT NOT NULL,revision INTEGER NOT NULL,status TEXT NOT NULL DEFAULT 'queued' CHECK(status IN ('queued','published')),UNIQUE(blog,slug,revision));
+`;
+const bounded=(v,n)=>{if(typeof v!=='string'||Buffer.byteLength(v)>n||/[\x00-\x08\x0b\x0c\x0e-\x1f]/.test(v))throw Error('Invalid text or text limit exceeded');return v;};
+export function openStore(path){mkdirSync(dirname(path),{recursive:true,mode:0o700});const db=new DatabaseSync(path);db.exec('PRAGMA journal_mode=WAL; PRAGMA busy_timeout=5000;'+schema);return db;}
+export function transact(db,fn){db.exec('BEGIN IMMEDIATE');try{const v=fn();db.exec('COMMIT');return v;}catch(e){db.exec('ROLLBACK');throw e;}}
+export function createBlog(db,input){
+  const id=slug(input.slug), title=bounded(input.title,200),description=bounded(input.description??'',1000),lang=input.lang??'en',footer=input.footer??0,mascot=input.mascot??0;
+  if(!title.trim()||!/^[a-zA-Z]{2,8}(?:-[a-zA-Z0-9]{1,8})*$/.test(lang)||!Number.isInteger(footer)||!phrases[footer]||!Number.isInteger(mascot)||!mascots[mascot])throw Error('Invalid blog metadata');
+  return transact(db,()=>{if(db.prepare('SELECT count(*) AS n FROM blogs').get().n>=200)throw Error('Pilot blog quota reached');db.prepare('INSERT INTO blogs VALUES(?,?,?,?,?,?,?)').run(id,title,description,lang,footer,mascot,new Date().toISOString());return id;});
+}
+export function savePost(db,blog,input){
+  slug(blog);const id=slug(input.slug),title=bounded(input.title,200),body=bounded(input.body,100*1024),state=input.state??'draft';
+  if(!title.trim()||!['draft','published','withdrawn'].includes(state)||!Number.isSafeInteger(input.expectedRevision)||input.expectedRevision<0)throw Error('Invalid post metadata');
+  return transact(db,()=>{
+    const old=db.prepare('SELECT * FROM posts WHERE blog=? AND slug=?').get(blog,id);
+    if((old?.revision??0)!==input.expectedRevision)throw Error('Revision conflict');
+    if(!old&&db.prepare('SELECT count(*) AS n FROM posts WHERE blog=?').get(blog).n>=50)throw Error('Pilot post quota reached');
+    const revision=input.expectedRevision+1,published=state==='published'?(old?.published_at??new Date().toISOString()):null;
+    db.prepare('INSERT INTO posts VALUES(?,?,?,?,?,?,?) ON CONFLICT(blog,slug) DO UPDATE SET revision=excluded.revision,title=excluded.title,body=excluded.body,state=excluded.state,published_at=excluded.published_at').run(blog,id,revision,title,body,state,published);
+    db.prepare('INSERT INTO revisions VALUES(?,?,?,?,?,?,?)').run(blog,id,revision,title,body,state,published);
+    // Keep the currently deployed revision visible when saving a private draft.
+    if(state!=='draft')db.prepare('INSERT INTO outbox(blog,slug,revision) VALUES(?,?,?)').run(blog,id,revision);
+    return revision;
+  });
+}
+export function publication(db,blog){
+  return db.prepare(`SELECT r.* FROM revisions r JOIN (SELECT slug,max(revision) AS revision FROM outbox WHERE blog=? GROUP BY slug) o ON r.slug=o.slug AND r.revision=o.revision WHERE r.blog=? AND r.state='published'`).all(blog,blog);
+}
