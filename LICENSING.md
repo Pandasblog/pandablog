@@ -7,3 +7,7 @@ Public source availability does not mean OSI-approved open source. ELv2 restrict
 User articles are not relicensed by the software licence. A separate terms-of-service and privacy policy must be reviewed before launch. Official hosted footer attribution is a service policy, not an additional condition imposed on MIT code.
 
 Before public release: legal and dependency audit; file-level provenance; remove/replace third-party branding and separately licensed assets as needed; final CLA and acceptance automation; secret scan; verify licence text. No outside contributions until this gate is approved.
+
+## Future flexibility
+
+Public grants already made cannot simply be withdrawn from existing recipients. Do not publish original core, hosting engine, moderation or proprietary infrastructure under a permissive licence by default. Keep ELv2 as the planned public core licence, no automatic conversion date. Review every proposed permissive SDK/theme release individually. Maintain a ledger of inbound and outbound rights, including alternative licensing and sublicensing rights. The owner may consider alternative licences, enterprise/internal deployments, separate hosting permission, partnerships or project transfers for rights actually controlled, without charging ordinary bloggers or introducing paid plans to official hosting. No licence guarantees exclusivity over ideas or inherited MIT code. Do not grant exclusive rights or accept incompatible contributions without owner review.
