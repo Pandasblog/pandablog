@@ -19,7 +19,10 @@ try{
  const warmStart=performance.now();const unchanged=publish(db,join(dir,'public'),'https://read.example.org','https://panda.example.org');const noOpMs=performance.now()-warmStart;
  savePost(db,'blog-0',{slug:'post-0',title:'Updated article',body:'Changed **one** post.',state:'published',expectedRevision:1});
  const editStart=performance.now();const incremental=publish(db,join(dir,'public'),'https://read.example.org','https://panda.example.org');const incrementalMs=performance.now()-editStart;
- if(!unchanged.noOp||unchanged.writtenFiles!==0||incremental.renderedBlogs!==1||incremental.renderedPosts!==postsPerBlog||incremental.writtenFiles>5)throw Error('Incremental performance regression');
+ const before=new Map(result.manifest.map(e=>[e.path,e.sha256]));
+ const changedPaths=incremental.manifest.filter(e=>before.get(e.path)!==e.sha256).map(e=>e.path);
+ // Article, at most two neighbours, home, RSS, Atom and the search page.
+ if(!unchanged.noOp||unchanged.writtenFiles!==0||incremental.renderedBlogs!==1||incremental.renderedPosts!==postsPerBlog||incremental.writtenFiles>7||changedPaths.some(p=>!p.startsWith('blog/blog-0/')))throw Error('Incremental performance regression: '+JSON.stringify(changedPaths));
  db.close();db=null;rmSync(join(dir,'private'),{recursive:true,force:true});
  server=preview(join(dir,'public'));await new Promise(r=>server.listen(0,'127.0.0.1',r));
  const url='http://127.0.0.1:'+server.address().port;

@@ -2,6 +2,7 @@ import {mkdirSync,writeFileSync,renameSync,symlinkSync,rmSync,readdirSync,readli
 import {resolve,join,dirname} from 'node:path';
 import {createHash,randomUUID} from 'node:crypto';
 import {renderBlog,sharedFiles,origin,slug,platformPage} from './render.mjs';
+import {markdownFile} from '../studio/portable.mjs';
 import {publicationBatch,publicationIdentities,transact} from './store.mjs';
 export const limits=Object.freeze({files:14000,assetBytes:25*1024*1024,totalBytes:256*1024*1024});
 const hash=value=>createHash('sha256').update(value).digest('hex');
@@ -165,5 +166,5 @@ export function exportSource(db,blog,folder){
   const revisions=db.prepare('SELECT * FROM revisions WHERE blog=? ORDER BY slug,revision').all(blog);
   const events=db.prepare('SELECT * FROM outbox WHERE blog=? ORDER BY id').all(blog);
   mkdirSync(folder,{mode:0o700});writeFileSync(join(folder,'backup.json'),JSON.stringify({format:1,blog:meta,posts,revisions,events},null,2),{mode:0o600,flag:'wx'});
-  for(const p of posts)writeFileSync(join(folder,slug(p.slug)+'.md'),p.body,{mode:0o600,flag:'wx'});
+  for(const p of posts)writeFileSync(join(folder,slug(p.slug)+'.md'),markdownFile({...p,tags:JSON.parse(p.tags??'[]'),pinned:!!p.pinned}),{mode:0o600,flag:'wx'});
 }

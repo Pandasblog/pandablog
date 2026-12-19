@@ -19,6 +19,8 @@ Open http://127.0.0.1:8090. On Windows PowerShell set the two variables with `$e
 
 ## Remaining production gates
 
-Authenticated accounts, tenant isolation at the web API boundary, actual cloud persistence and autosave across devices, image object storage/upload and media library, persisted public themes, full Markdown archive import, post tags and static tag indexes, scheduled publishing, shareable expiring drafts, discovery moderation, custom domains, and deployment automation remain separate implementation work in PR #1. Do not expose this local studio or its private database through Pages or Workers. No public author signup or cloud deployment is implemented by this milestone.
+Authenticated accounts, tenant isolation at the web API boundary, actual cloud persistence and autosave across devices, image object storage/upload and media library, persisted public themes, full archive and media restoration, topic-specific feeds, scheduled publishing, shareable expiring drafts, discovery moderation, custom domains, and deployment automation remain separate implementation work in PR #1. Do not expose this local studio or its private database through Pages or Workers. No public author signup or cloud deployment is implemented by this milestone.
 
 Automated coverage verifies owner API, CSRF/origin rejection, safe preview, optimistic conflict rejection, draft exclusion, public output, withdrawal and static navigation. Local browser UI validation is separate from API tests.
+
+See [consolidated publishing](consolidated-publishing.md) for revisioned topics, standalone pages, pinned posts, local full-text search, Markdown metadata and CLI bulk draft recovery.

@@ -5,7 +5,7 @@ import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { openStore, createBlog, savePost } from './store.mjs';
 import { publish } from './publish.mjs';
 import { markdown, slug, origin } from './render.mjs';
-const assets = new Map([['/', ['../studio/index.html', 'text/html; charset=utf-8']], ['/studio.css', ['../studio/studio.css', 'text/css; charset=utf-8']], ['/studio.mjs', ['../studio/studio.mjs', 'text/javascript; charset=utf-8']], ['/drafts.mjs', ['../studio/drafts.mjs','text/javascript; charset=utf-8']]]);
+const assets = new Map([['/', ['../studio/index.html', 'text/html; charset=utf-8']], ['/studio.css', ['../studio/studio.css', 'text/css; charset=utf-8']], ['/studio.mjs', ['../studio/studio.mjs', 'text/javascript; charset=utf-8']], ['/drafts.mjs', ['../studio/drafts.mjs','text/javascript; charset=utf-8']], ['/portable.mjs',['../studio/portable.mjs','text/javascript; charset=utf-8']]]);
 const headers = {'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' blob:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'", 'Cache-Control':'no-store', 'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Frame-Options':'DENY','Cross-Origin-Resource-Policy':'same-origin'};
 const maxRequest=128*1024;
 function physical(path){path=resolve(path);return existsSync(path)?realpathSync(path):join(physical(dirname(path)),path.split(sep).at(-1));}
@@ -24,7 +24,7 @@ export function studio(db,root,base,brand){
       const supplied=req.headers['x-panda-token'];
       if(typeof supplied!=='string'||supplied.length!==token.length||!timingSafeEqual(Buffer.from(supplied),Buffer.from(token))){response(403,{error:'Invalid session'});return;}
       if(req.method==='GET'&&path==='/api/blogs'){response(200,db.prepare('SELECT * FROM blogs ORDER BY title,slug').all());return;}
-      if(req.method==='GET'&&/^\/api\/posts\/[a-z0-9-]+$/.test(path)){const blog=slug(path.split('/').at(-1));response(200,db.prepare('SELECT slug,title,body,state,revision,published_at FROM posts WHERE blog=? ORDER BY published_at DESC,slug').all(blog));return;}
+      if(req.method==='GET'&&/^\/api\/posts\/[a-z0-9-]+$/.test(path)){const blog=slug(path.split('/').at(-1));response(200,db.prepare('SELECT slug,title,body,state,revision,published_at,tags,kind,pinned FROM posts WHERE blog=? ORDER BY published_at DESC,slug').all(blog).map(p=>({...p,tags:JSON.parse(p.tags),pinned:!!p.pinned})));return;}
       if(req.method!=='POST'||req.headers.origin!=='http://'+expected||!/^application\/json(?:\s*;|$)/i.test(req.headers['content-type']??'')){response(403,{error:'Invalid request origin or method'});return;}
       const input=await readJSON(req);
       if(path==='/api/blog'){response(200,{slug:createBlog(db,input)});return;}

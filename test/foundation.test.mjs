@@ -16,7 +16,7 @@ test('static publication: drafts never leak, no JavaScript, feeds, deterministic
  const html=readFileSync(join(root,'current/blog/one/hello/index.html'),'utf8');
  assert.match(html,/<strong>Panda<\/strong>/);assert.doesNotMatch(html,/<script|SECRET|<Panda>/);assert.match(html,/A little Panda Blog/);
  assert.match(readFileSync(join(root,'current/blog/one/feed.xml'),'utf8'),/Hello/);
- assert.equal(result.files,10);assert.deepEqual(manifest(snapshot(db,base,brand)),result.manifest);
+ assert.equal(result.files,11);assert.deepEqual(manifest(snapshot(db,base,brand)),result.manifest);
  savePost(db,'one',post(2,'draft','NEW SECRET'));publish(db,root,base,brand);
  assert.equal(readFileSync(join(root,'current/blog/one/hello/index.html'),'utf8'),html);
  savePost(db,'one',post(3,'withdrawn'));publish(db,root,base,brand);

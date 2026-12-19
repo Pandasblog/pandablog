@@ -1,7 +1,7 @@
 import {DatabaseSync} from 'node:sqlite';
 import {mkdirSync} from 'node:fs';
 import {dirname} from 'node:path';
-import {slug,phrases,mascots} from './render.mjs';
+import {slug,phrases,mascots,tagList} from './render.mjs';
 export const schema=`
 PRAGMA foreign_keys=ON;
 CREATE TABLE IF NOT EXISTS blogs(slug TEXT PRIMARY KEY,title TEXT NOT NULL,description TEXT NOT NULL,lang TEXT NOT NULL,footer INTEGER NOT NULL,mascot INTEGER NOT NULL,created_at TEXT NOT NULL);
@@ -11,27 +11,41 @@ CREATE TABLE IF NOT EXISTS publication_cache(root TEXT PRIMARY KEY,release TEXT 
 CREATE TABLE IF NOT EXISTS outbox(id INTEGER PRIMARY KEY AUTOINCREMENT,blog TEXT NOT NULL,slug TEXT NOT NULL,revision INTEGER NOT NULL,status TEXT NOT NULL DEFAULT 'queued' CHECK(status IN ('queued','published')),UNIQUE(blog,slug,revision));
 `;
 const bounded=(v,n)=>{if(typeof v!=='string'||Buffer.byteLength(v)>n||/[\x00-\x08\x0b\x0c\x0e-\x1f]/.test(v))throw Error('Invalid text or text limit exceeded');return v;};
-export function openStore(path){mkdirSync(dirname(path),{recursive:true,mode:0o700});const db=new DatabaseSync(path);db.exec('PRAGMA journal_mode=WAL; PRAGMA busy_timeout=5000;'+schema);return db;}
+export function openStore(path){mkdirSync(dirname(path),{recursive:true,mode:0o700});const db=new DatabaseSync(path);db.exec('PRAGMA journal_mode=WAL; PRAGMA busy_timeout=5000;'+schema);
+  // Add metadata to existing databases without rewriting revision history.
+  transact(db,()=>{for(const table of ['posts','revisions']){
+    const columns=db.prepare('PRAGMA table_info('+table+')').all().map(x=>x.name);
+    if(!columns.includes('tags'))db.exec("ALTER TABLE "+table+" ADD COLUMN tags TEXT NOT NULL DEFAULT '[]'");
+    if(!columns.includes('kind'))db.exec("ALTER TABLE "+table+" ADD COLUMN kind TEXT NOT NULL DEFAULT 'post'");
+    if(!columns.includes('pinned'))db.exec("ALTER TABLE "+table+" ADD COLUMN pinned INTEGER NOT NULL DEFAULT 0");
+  }});return db;}
 export function transact(db,fn){db.exec('BEGIN IMMEDIATE');try{const v=fn();db.exec('COMMIT');return v;}catch(e){db.exec('ROLLBACK');throw e;}}
 export function createBlog(db,input){
   const id=slug(input.slug), title=bounded(input.title,200),description=bounded(input.description??'',1000),lang=input.lang??'en',footer=input.footer??0,mascot=input.mascot??0;
   if(!title.trim()||!/^[a-zA-Z]{2,8}(?:-[a-zA-Z0-9]{1,8})*$/.test(lang)||!Number.isInteger(footer)||!phrases[footer]||!Number.isInteger(mascot)||!mascots[mascot])throw Error('Invalid blog metadata');
   return transact(db,()=>{if(db.prepare('SELECT count(*) AS n FROM blogs').get().n>=200)throw Error('Pilot blog quota reached');db.prepare('INSERT INTO blogs VALUES(?,?,?,?,?,?,?)').run(id,title,description,lang,footer,mascot,new Date().toISOString());return id;});
 }
-export function savePost(db,blog,input){
+export function savePost(db,blog,input){return transact(db,()=>savePostInTransaction(db,blog,input));}
+function savePostInTransaction(db,blog,input){
   slug(blog);const id=slug(input.slug),title=bounded(input.title,200),body=bounded(input.body,100*1024),state=input.state??'draft';
   if(!title.trim()||!['draft','published','withdrawn'].includes(state)||!Number.isSafeInteger(input.expectedRevision)||input.expectedRevision<0)throw Error('Invalid post metadata');
-  return transact(db,()=>{
+  {
     const old=db.prepare('SELECT * FROM posts WHERE blog=? AND slug=?').get(blog,id);
     if((old?.revision??0)!==input.expectedRevision)throw Error('Revision conflict');
     if(!old&&db.prepare('SELECT count(*) AS n FROM posts WHERE blog=?').get(blog).n>=50)throw Error('Pilot post quota reached');
+    const tags=JSON.stringify(tagList(input.tags??JSON.parse(old?.tags??'[]'))),kind=input.kind??old?.kind??'post',pinned=input.pinned??!!old?.pinned;
+    if(!['post','page'].includes(kind)||typeof pinned!=='boolean')throw Error('Invalid post type or pinned flag');
     const revision=input.expectedRevision+1,published=state==='published'?(old?.published_at??new Date().toISOString()):null;
-    db.prepare('INSERT INTO posts VALUES(?,?,?,?,?,?,?) ON CONFLICT(blog,slug) DO UPDATE SET revision=excluded.revision,title=excluded.title,body=excluded.body,state=excluded.state,published_at=excluded.published_at').run(blog,id,revision,title,body,state,published);
-    db.prepare('INSERT INTO revisions VALUES(?,?,?,?,?,?,?)').run(blog,id,revision,title,body,state,published);
+    db.prepare('INSERT INTO posts(blog,slug,revision,title,body,state,published_at,tags,kind,pinned) VALUES(?,?,?,?,?,?,?,?,?,?) ON CONFLICT(blog,slug) DO UPDATE SET revision=excluded.revision,title=excluded.title,body=excluded.body,state=excluded.state,published_at=excluded.published_at,tags=excluded.tags,kind=excluded.kind,pinned=excluded.pinned').run(blog,id,revision,title,body,state,published,tags,kind,+pinned);
+    db.prepare('INSERT INTO revisions(blog,slug,revision,title,body,state,published_at,tags,kind,pinned) VALUES(?,?,?,?,?,?,?,?,?,?)').run(blog,id,revision,title,body,state,published,tags,kind,+pinned);
     // Keep the currently deployed revision visible when saving a private draft.
     if(state!=='draft')db.prepare('INSERT INTO outbox(blog,slug,revision) VALUES(?,?,?)').run(blog,id,revision);
     return revision;
-  });
+  }
+}
+export function importDrafts(db,blog,items){
+  if(!Array.isArray(items)||!items.length||items.length>50)throw Error('Invalid import count');
+  return transact(db,()=>items.map(item=>({slug:item.slug,revision:savePostInTransaction(db,blog,{...item,state:'draft',expectedRevision:0})})));
 }
 export function publication(db,blog){
   return db.prepare(`SELECT r.* FROM revisions r JOIN (SELECT slug,max(revision) AS revision FROM outbox WHERE blog=? GROUP BY slug) o ON r.slug=o.slug AND r.revision=o.revision WHERE r.blog=? AND r.state='published'`).all(blog,blog);
