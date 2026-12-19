@@ -4,7 +4,7 @@ Date: 2026-12-19. Research and proposed design, no application implementation or
 
 ## Product principles
 
-Free hosted service with one feature set, no paid tiers or advertisements. Text-first, accessible, fast on poor connections, portable and independently branded. Every user has fair resource limits; no unlimited storage/traffic promise. Preserve the four footer phrases and two independent text mascots in CHARTER.md. Users own their writing; export always available while service is operational. Domain registration is a separate external cost.
+Free hosted service at launch with one feature set, no paid tiers or advertisements; aim to keep hosting free indefinitely in line with the charter. Text-first, accessible, fast on poor connections, portable and independently branded. Every user has fair resource limits; no unlimited storage/traffic promise. Preserve the four footer phrases and two independent text mascots in CHARTER.md. Users own their writing; export always available while service is operational. Domain registration is a separate external cost.
 
 ## Research
 
