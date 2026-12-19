@@ -37,4 +37,9 @@ export function renderBlog(blog,posts,baseOrigin,brandOrigin){
   files.set(root.slice(1)+'sitemap.xml',xml+'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+[home,...publicPosts.map(p=>home+p.slug+'/')].map(u=>'<url><loc>'+esc(u)+'</loc></url>').join('')+'</urlset>');
   return files;
 }
+export const supportUrl='https://buymeacoffee.com/pandablog';
+export function platformPage(about=false){
+  const title=about?'About Panda Blog':'Panda Blog';
+  return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+title+'</title><link rel="stylesheet" href="/assets/panda.css"></head><body><header><a href="/">Panda Blog</a> · <a href="/about/">About</a></header><main><h1>'+title+'</h1><p>Less noise. More writing.</p><p>Panda aims to keep independent blogging free, fast and accessible.</p></main><footer><a href="'+supportUrl+'" rel="noopener noreferrer">Feed the Panda ʕ◕ω◕ʔ</a><p>Optional support helps cover Panda Blog’s infrastructure costs.</p></footer></body></html>';
+}
 export function sharedFiles(){return new Map([['assets/panda.css',css],['404.html','<!doctype html><html lang="en"><meta charset="utf-8"><title>Not found</title><h1>Not found</h1><p>This page is unavailable.</p></html>'],['_headers','/*\n  Content-Security-Policy: default-src \'none\'; style-src \'self\'; base-uri \'none\'; form-action \'none\'; frame-ancestors \'none\'\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: no-referrer\n  Cache-Control: public, max-age=60\n']]);}
