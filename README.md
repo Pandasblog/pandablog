@@ -6,14 +6,80 @@ Minimal by design. Fast by architecture. Independent by principle.
 
 Panda Blog is an independent, community-driven blogging platform in development. We aim to keep official hosted blogging free, without premium feature tiers or third-party advertising. Free access is a fundamental goal, not a promotional offer. Our [commitment](CHARTER.md#our-commitment) explains how we approach sustainable hosting.
 
+## What makes Panda different?
+
+- **Static-first:** pre-generated HTML, CSS, RSS, Atom and sitemaps. Ordinary public article requests need neither a database nor JavaScript.
+- **Incremental publishing:** render changed blogs, reuse unchanged artifacts and activate verified local releases.
+- **A quiet writing space:** Markdown, live preview, focus mode, local draft recovery and local image compression in Panda Studio.
+- **Organize your writing:** multiple local blogs, standalone pages, pinned posts, Unicode tags, topic directories, heading navigation and reading time.
+- **Search without a search server:** per-blog static full-text search loads a small shared script only on the search page.
+- **Your writing belongs to you:** Markdown import/export, static site exports, private source backups and draft-only recovery.
+- **Accessible by design:** responsive layouts, native HTML and support for common right-to-left languages.
+- **Small dependency footprint:** one direct runtime package, Markdown-it, with Node.js built-in SQLite, HTTP and cryptography.
+
+## Architecture
+
+```text
+Panda Studio / CLI
+        |
+SQLite revisions and publication outbox
+        |
+Incremental static publisher
+        |
+HTML, CSS, feeds, sitemap and optional search
+        |
+Static hosting / CDN
+```
+
+Cloudflare is the proposed production host. The same static output can also be served independently of Cloudflare. Public authentication, cloud persistence and deployment automation are still under development.
+
+## Engineering validation
+
+The foundation has 19 automated tests covering versioned content, draft exclusion, safe Markdown, private imports, withdrawal, resource limits and incremental publication. The consolidated foundation passed GitHub CI in [PR #1](https://github.com/Pandasblog/pandablog/pull/1).
+
+A local synthetic benchmark with 200 blogs and 10,000 articles generated 11,006 files:
+
+| Measurement | Result |
+| --- | ---: |
+| Full publication | 4.53 s |
+| Unchanged publication | 1.02 s |
+| Publication after editing one article | 1.65 s |
+| Files rewritten | 6 |
+| Files reused | 11,000 |
+
+All 200 test article requests succeeded after deleting the synthetic source database. These are local measurements, not production latency guarantees or comparisons against other blogging platforms.
+
+## Try Panda locally
+
+Requires Node.js 24+ and a POSIX-compatible environment (Linux, macOS or WSL).
+
+```sh
+git clone https://github.com/Pandasblog/pandablog.git
+cd pandablog
+npm ci --ignore-scripts
+npm test
+PANDA_ORIGIN=https://pandablog-6ed.pages.dev PANDA_BRAND_ORIGIN=https://pandablog-6ed.pages.dev npm run studio
+```
+
+Open http://127.0.0.1:8090. Panda Studio is a private, single-owner local preview. Do not expose the studio or its database to the public internet. Publishing creates local static files, not a hosted blog.
+
+See the [local studio guide](docs/author-studio.md), [publishing foundation](docs/implementation-foundation.md) and [consolidated publishing guide](docs/consolidated-publishing.md) for details and limitations.
+
 ## Project status
 
-Development preview; not a production service. Panda Blog's original core is source-available under Elastic License 2.0, not OSI-approved open source. External code contributions remain closed pending CLA activation. The historical upstream reference is documented in [PROVENANCE.md](PROVENANCE.md).
+Development preview; not a production blogging service. Public accounts, tenant isolation, cross-device synchronization, hosted media, production deployment and browser-level validation remain outstanding. Backup recovery currently restores latest posts as private drafts, not their full publication history. Image attachments are local-only.
+
+Panda Blog's original core is source-available under Elastic License 2.0, not OSI-approved open source. External code contributions remain closed pending CLA activation.
 
 - [Product charter](CHARTER.md)
 - [Roadmap](ROADMAP.md)
 - [Research](RESEARCH.md)
 - [Licensing](LICENSING.md)
 - [Contributing](CONTRIBUTING.md)
+- [Provenance](PROVENANCE.md)
 
-Acknowledgement: Panda Blog intends to build on the historic MIT-licensed Bear Blog software by Herman Martinus. It is independent of and not endorsed by Bear Blog.
+## Acknowledgements
+
+Panda is inspired by Bear Blog, Pika, Obsidian, Hugo, Astro, WriteFreely, Mataroa, Publii, Blot and Pagefind. The current publishing foundation is independently implemented; historical MIT-licensed Bear Blog reference material and notices are documented in [PROVENANCE.md](PROVENANCE.md). Panda is not affiliated with or endorsed by Bear Blog.
+
+[Feed the Panda](https://buymeacoffee.com/pandablog), if you would like to help support infrastructure costs.
