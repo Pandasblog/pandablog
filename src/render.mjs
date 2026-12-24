@@ -71,7 +71,11 @@ export function renderBlog(blog,posts,baseOrigin,brandOrigin){
   const rendered=new Map(publicPosts.map(p=>[p.slug,articleContent(p.body)]));
   // Published standalone pages are opt-in navigation; drafts never appear here.
   const sections=publicPosts.filter(p=>p.kind==='page').sort((a,b)=>a.title.localeCompare(b.title)||a.slug.localeCompare(b.slug));
-  const sectionNav=sections.length?'<nav class="site-nav" aria-label="Site pages">'+sections.map(p=>'<a href="'+root+slug(p.slug)+'/">'+esc(p.title)+'</a>').join('')+'</nav>':'';
+  const personalHome=sections.find(p=>p.slug==='home');
+  const navSections=sections.filter(p=>p!==personalHome);
+  const navLinks=navSections.map(p=>'<a href="'+root+slug(p.slug)+'/">'+esc(p.title)+'</a>');
+  if(personalHome&&timeline.length)navLinks.push('<a href="'+root+'tags/blog/">Blog</a>');
+  const sectionNav=navLinks.length?'<nav class="site-nav" aria-label="Site pages">'+navLinks.join('')+'</nav>':'';
   const page=(title,body,url,description='')=>'<!doctype html><html lang="'+esc(blog.lang)+'" dir="'+direction+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(title)+'</title><meta name="description" content="'+esc(description)+'"><link rel="canonical" href="'+esc(url)+'"><link rel="alternate" type="application/rss+xml" href="'+home+'feed.xml"><link rel="stylesheet" href="/assets/panda.css"></head><body><header><a href="'+root+'">'+esc(blog.title)+'</a>'+sectionNav+'</header><main>'+body+'</main><footer><a href="'+esc(brand)+'">'+esc(mascots[blog.mascot]+' '+phrases[blog.footer])+'</a></footer></body></html>';
   const listItems=items=>items.map(p=>'<li><a href="'+root+slug(p.slug)+'/">'+esc(p.title)+'</a> <time datetime="'+esc(p.published_at)+'">'+esc(p.published_at.slice(0,10))+'</time></li>').join('');
   const pinned=publicPosts.filter(p=>p.kind==='page'||p.pinned);
@@ -79,13 +83,17 @@ export function renderBlog(blog,posts,baseOrigin,brandOrigin){
   const catalogue=tags.size?'<p><a href="'+root+'tags/">Browse topics</a></p>':'';
   const featured=pinned.length?'<section><h2>Featured</h2><ul>'+listItems(pinned)+'</ul></section>':'';
   files.set(root.slice(1)+'index.html',page(blog.title,'<h1>'+esc(blog.title)+'</h1><p>'+esc(blog.description)+'</p>'+featured+catalogue+searchLink+'<ul>'+listItems(timeline.filter(p=>!p.pinned))+'</ul>',home,blog.description));
+  if(personalHome){
+    files.set(root.slice(1)+'index.html',page(blog.title,'<article><h1>'+esc(personalHome.title)+'</h1>'+rendered.get(personalHome.slug).html+'</article>',home,blog.description));
+    if(timeline.length)files.set(root.slice(1)+'tags/blog/index.html',page('Blog | '+blog.title,'<h1>Blog</h1>'+catalogue+searchLink+'<ul>'+listItems(timeline)+'</ul>',home+'tags/blog/'));
+  }
   if(tags.size)files.set(root.slice(1)+'tags/index.html',page('Topics | '+blog.title,'<h1>Topics</h1>'+[...tags].sort(([a],[b])=>a.localeCompare(b)).map(([tag,items])=>'<section id="'+tagAnchor(tag)+'"><h2>'+esc(tag)+'</h2><ul>'+listItems(items)+'</ul></section>').join(''),home+'tags/'));
   if(publicPosts.length>1){
     const items=publicPosts.map(p=>'<li data-search="'+esc([p.title,...tagList(JSON.parse(p.tags??'[]')),rendered.get(p.slug).searchable].join(' '))+'"><a href="'+root+p.slug+'/">'+esc(p.title)+'</a></li>').join('');
     files.set(root.slice(1)+'tags/search/index.html',page('Search | '+blog.title,'<h1>Search this blog</h1><label for="search-query">Search title and text</label> <input type="search" id="search-query" maxlength="200" autocomplete="off"><p id="search-count" role="status"></p><ul id="search-results">'+items+'</ul><noscript>Use your browser Find command to search the titles.</noscript><script src="/assets/search.js" defer></script>',home+'tags/search/'));
   }
   for(const p of publicPosts){
-    const url=home+slug(p.slug)+'/', article=rendered.get(p.slug);
+    const url=p===personalHome?home:home+slug(p.slug)+'/', article=rendered.get(p.slug);
     const position=timeline.indexOf(p),newer=position<0?null:timeline[position-1],older=position<0?null:timeline[position+1];
     const topics=tagList(JSON.parse(p.tags??'[]'));const tagLinks=topics.length?'<p class="post-tags">'+topics.map(tag=>'<a href="'+root+'tags/#'+tagAnchor(tag)+'">'+esc(tag)+'</a>').join(' · ')+'</p>':'';
     const metadata=p.kind==='page'?'':'<p><time datetime="'+esc(p.published_at)+'">'+esc(p.published_at.slice(0,10))+'</time> · '+article.minutes+' min read</p>';
@@ -96,7 +104,7 @@ export function renderBlog(blog,posts,baseOrigin,brandOrigin){
   const xml='<?xml version="1.0" encoding="UTF-8"?>';
   files.set(root.slice(1)+'feed.xml',xml+'<rss version="2.0"><channel><title>'+esc(blog.title)+'</title><link>'+home+'</link><description>'+esc(blog.description)+'</description>'+timeline.slice(0,50).map(p=>'<item><title>'+esc(p.title)+'</title><link>'+home+p.slug+'/</link><guid>'+home+p.slug+'/</guid><pubDate>'+new Date(p.published_at).toUTCString()+'</pubDate><description>'+esc(rendered.get(p.slug).html)+'</description></item>').join('')+'</channel></rss>');
   files.set(root.slice(1)+'atom.xml',xml+'<feed xmlns="http://www.w3.org/2005/Atom"><id>'+home+'</id><title>'+esc(blog.title)+'</title><updated>'+(timeline[0]?.published_at??blog.created_at)+'</updated><link href="'+home+'"/><link rel="self" href="'+home+'atom.xml"/><author><name>'+esc(blog.title)+'</name></author>'+timeline.slice(0,50).map(p=>'<entry><id>'+home+p.slug+'/</id><title>'+esc(p.title)+'</title><link href="'+home+p.slug+'/"/><updated>'+esc(p.published_at)+'</updated><content type="html">'+esc(rendered.get(p.slug).html)+'</content></entry>').join('')+'</feed>');
-  files.set(root.slice(1)+'sitemap.xml',xml+'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+[home,...(tags.size?[home+'tags/']:[]),...publicPosts.map(p=>home+p.slug+'/')].map(u=>'<url><loc>'+esc(u)+'</loc></url>').join('')+'</urlset>');
+  files.set(root.slice(1)+'sitemap.xml',xml+'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+[home,...(tags.size?[home+'tags/']:[]),...(personalHome&&timeline.length?[home+'tags/blog/']:[]),...publicPosts.filter(p=>p!==personalHome).map(p=>home+p.slug+'/')].map(u=>'<url><loc>'+esc(u)+'</loc></url>').join('')+'</urlset>');
   return files;
 }
 export const supportUrl='https://buymeacoffee.com/pandablog';
