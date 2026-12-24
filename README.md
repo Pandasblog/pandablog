@@ -4,7 +4,7 @@
 
 Minimal by design. Fast by architecture. Independent by principle.
 
-Panda Blog is a lightweight, static-first personal website and blogging engine in development. We aim to keep official hosted blogging free, without premium feature tiers or third-party advertising. Free access is a fundamental goal, not a promotional offer. Our [commitment](CHARTER.md#our-commitment) explains how we approach sustainable hosting.
+Panda Blog is a lightweight, static-first personal website and blogging engine in development. Create a simple introduction page, a technical blog or a developer portfolio without maintaining a frontend framework. We aim to keep official hosted blogging free, without premium feature tiers or third-party advertising. Free access is a fundamental goal, not a promotional offer. Our [commitment](CHARTER.md#our-commitment) explains how we approach sustainable hosting.
 
 ## What makes Panda different?
 
@@ -17,9 +17,19 @@ Panda Blog is a lightweight, static-first personal website and blogging engine i
 - **Accessible by design:** responsive layouts, native HTML and support for common right-to-left languages.
 - **Small dependency footprint:** one direct runtime package, Markdown-it, with Node.js built-in SQLite, HTTP and cryptography.
 
-## Developer direction
+## Make it yours
 
-Panda aims to combine minimalist blogging with optional personal homepages, developer portfolios, Git-friendly Markdown and portable static output. The next milestone is being developed in [PR #3](https://github.com/Pandasblog/pandablog/pull/3). Its personal homepage and GitHub import features are not part of the released main branch yet.
+- **Classic blog:** chronological articles, tags, search and feeds.
+- **Personal website:** publish a standalone page with slug `home` to make your introduction the homepage. A separate Blog link appears only when articles exist.
+- **Developer portfolio:** publish Projects, Uses, Now, Resume or other Markdown pages; published standalone pages appear in navigation.
+- **GitHub projects:** import explicitly named public repositories into an editable Studio draft. Experimental private metadata import requires a manually configured short-lived installation token and explicit disclosure choices; it is local-only, not a hosted account connection.
+- **Git-friendly content:** Markdown files can be kept in a Git checkout and manually imported/exported. Automatic Git synchronization is not implemented.
+
+See [developer websites](docs/developer-sites.md). These additions are part of [PR #3](https://github.com/Pandasblog/pandablog/pull/3), not a deployed service.
+
+## Appearance
+
+In Studio, open Appearance to select Classic blog, Personal website or Developer portfolio. Automatic layout and Original design preserve existing sites. Four additional CSS presets (Paper, Minimal, Terminal and Editorial) work across all layouts. Optional per-site custom CSS (16 KiB, external resource loading restricted) and footer branding are saved locally and included in static exports. Save and rebuild locally to apply changes. No additional mandatory dependencies or reader-side JavaScript.
 
 ## Architecture
 
@@ -39,7 +49,7 @@ Cloudflare is the proposed production host. The same static output can also be s
 
 ## Engineering validation
 
-The foundation has 19 automated tests covering versioned content, draft exclusion, safe Markdown, private imports, withdrawal, resource limits and incremental publication. The consolidated foundation passed GitHub CI in [PR #1](https://github.com/Pandasblog/pandablog/pull/1).
+The original foundation had 19 automated tests covering versioned content, draft exclusion, safe Markdown, private imports, withdrawal, resource limits and incremental publication. The consolidated foundation passed GitHub CI in [PR #1](https://github.com/Pandasblog/pandablog/pull/1).
 
 A local synthetic benchmark with 200 blogs and 10,000 articles generated 11,006 files:
 
@@ -71,7 +81,7 @@ See the [local studio guide](docs/author-studio.md), [publishing foundation](doc
 
 ## Project status
 
-Development preview; not a production blogging service. Public accounts, tenant isolation, cross-device synchronization, hosted media, production deployment and browser-level validation remain outstanding. Backup recovery currently restores latest posts as private drafts, not their full publication history. Image attachments are local-only.
+Development preview; not a production blogging service. Public accounts, tenant isolation, cross-device synchronization, hosted media, production deployment and browser-level validation remain outstanding. Backup recovery currently restores latest posts as private drafts, not their full publication history. Image attachments are local-only. Custom domains, navigation ordering, automatic Git publishing, production validation of optional technical Markdown and per-user GitHub App authorization remain outstanding. Do not use the local installation-token integration in a multi-user service.
 
 Panda Blog's original core is source-available under Elastic License 2.0, not OSI-approved open source. External code contributions remain closed pending CLA activation.
 
@@ -87,3 +97,9 @@ Panda Blog's original core is source-available under Elastic License 2.0, not OS
 Panda is inspired by Bear Blog, Pika, Obsidian, Hugo, Astro, Eleventy, WriteFreely, Mataroa, Publii, Blot and Pagefind. The current publishing foundation is independently implemented; historical MIT-licensed Bear Blog reference material and notices are documented in [PROVENANCE.md](PROVENANCE.md). Panda is not affiliated with or endorsed by Bear Blog.
 
 [Feed the Panda](https://buymeacoffee.com/pandablog), if you would like to help support infrastructure costs.
+
+## Optional technical rendering (experimental)
+
+Core installation still requires only Markdown-it. For local experiments, install optional packages with `npm install --no-save --package-lock=false shiki katex markdown-it-dollarmath`. Restart Studio and republish. Math delimiters are parsed by markdown-it-dollarmath rather than custom Panda rules. Supported code fences use Shiki; inline dollar math, standalone double-dollar blocks and math fences use KaTeX MathML. Unsupported or invalid input remains readable as Markdown or code. No reader-side JavaScript is required. MathML uses browser-native rendering rather than KaTeX fonts.
+
+Mermaid fences can be rendered as static images on a trusted local machine by installing `@mermaid-js/mermaid-cli` separately and setting `PANDA_MERMAID_CLI` to the absolute executable path. Do not enable this process adapter for untrusted hosted tenants. Without it, diagrams remain readable code fences. Hosted Mermaid requires isolated rendering infrastructure and resource controls. Optional package versions are not locked by the core lockfile; these integrations are experimental and require separate validation before release. Future renderers belong in the controlled technical adapter module, not a user-executable plugin marketplace.

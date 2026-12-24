@@ -18,12 +18,12 @@ export function openStore(path){mkdirSync(dirname(path),{recursive:true,mode:0o7
     if(!columns.includes('tags'))db.exec("ALTER TABLE "+table+" ADD COLUMN tags TEXT NOT NULL DEFAULT '[]'");
     if(!columns.includes('kind'))db.exec("ALTER TABLE "+table+" ADD COLUMN kind TEXT NOT NULL DEFAULT 'post'");
     if(!columns.includes('pinned'))db.exec("ALTER TABLE "+table+" ADD COLUMN pinned INTEGER NOT NULL DEFAULT 0");
-  }});return db;}
+  } const cols=db.prepare('PRAGMA table_info(blogs)').all().map(x=>x.name);for(const [name,definition] of [['layout',"TEXT NOT NULL DEFAULT 'auto'"],['design',"TEXT NOT NULL DEFAULT 'classic'"],['custom_css',"TEXT NOT NULL DEFAULT ''"],['branding','INTEGER NOT NULL DEFAULT 1']])if(!cols.includes(name))db.exec('ALTER TABLE blogs ADD COLUMN '+name+' '+definition);});return db;}
 export function transact(db,fn){db.exec('BEGIN IMMEDIATE');try{const v=fn();db.exec('COMMIT');return v;}catch(e){db.exec('ROLLBACK');throw e;}}
 export function createBlog(db,input){
   const id=slug(input.slug), title=bounded(input.title,200),description=bounded(input.description??'',1000),lang=input.lang??'en',footer=input.footer??0,mascot=input.mascot??0;
   if(!title.trim()||!/^[a-zA-Z]{2,8}(?:-[a-zA-Z0-9]{1,8})*$/.test(lang)||!Number.isInteger(footer)||!phrases[footer]||!Number.isInteger(mascot)||!mascots[mascot])throw Error('Invalid blog metadata');
-  return transact(db,()=>{if(db.prepare('SELECT count(*) AS n FROM blogs').get().n>=200)throw Error('Pilot blog quota reached');db.prepare('INSERT INTO blogs VALUES(?,?,?,?,?,?,?)').run(id,title,description,lang,footer,mascot,new Date().toISOString());return id;});
+  return transact(db,()=>{if(db.prepare('SELECT count(*) AS n FROM blogs').get().n>=200)throw Error('Pilot blog quota reached');db.prepare('INSERT INTO blogs(slug,title,description,lang,footer,mascot,created_at) VALUES(?,?,?,?,?,?,?)').run(id,title,description,lang,footer,mascot,new Date().toISOString());return id;});
 }
 export function savePost(db,blog,input){return transact(db,()=>savePostInTransaction(db,blog,input));}
 function savePostInTransaction(db,blog,input){
@@ -69,4 +69,12 @@ export function publicationBatch(db,blogs){
   const result=new Map(blogs.map(b=>[b,[]]));
   for(const row of rows)result.get(row.blog).push(row);
   return result;
+}
+
+export function updateAppearance(db,input){
+ const id=slug(input.blog),layout=input.layout,design=input.design,css=bounded(input.custom_css??'',16384),branding=input.branding;
+ if(!['auto','blog','personal','developer'].includes(layout)||!['classic','paper','minimal','terminal','editorial'].includes(design)||typeof branding!=='boolean')throw Error('Invalid appearance');
+ // Hosted resource loading is also restricted by the static CSP.
+ if(/@import|url\s*\(|\\/i.test(css))throw Error('Custom CSS cannot load external resources or use CSS escapes');
+ const result=db.prepare('UPDATE blogs SET layout=?,design=?,custom_css=?,branding=? WHERE slug=?').run(layout,design,css,+branding,id);if(!result.changes)throw Error('Unknown blog');return {slug:id};
 }
