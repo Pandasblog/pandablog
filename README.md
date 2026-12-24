@@ -93,3 +93,9 @@ Panda Blog's original core is source-available under Elastic License 2.0, not OS
 Panda is inspired by Bear Blog, Pika, Obsidian, Hugo, Astro, Eleventy, WriteFreely, Mataroa, Publii, Blot and Pagefind. The current publishing foundation is independently implemented; historical MIT-licensed Bear Blog reference material and notices are documented in [PROVENANCE.md](PROVENANCE.md). Panda is not affiliated with or endorsed by Bear Blog.
 
 [Feed the Panda](https://buymeacoffee.com/pandablog), if you would like to help support infrastructure costs.
+
+## Optional technical rendering (experimental)
+
+Core installation still requires only Markdown-it. For local experiments, install optional packages with `npm install --no-save --package-lock=false shiki katex`. Restart Studio and republish. Supported code fences use Shiki; inline dollar math, standalone double-dollar blocks and math fences use KaTeX MathML. Unsupported or invalid input remains readable as Markdown or code. No reader-side JavaScript is required. MathML uses browser-native rendering rather than KaTeX fonts.
+
+Mermaid fences can be rendered as static images on a trusted local machine by installing `@mermaid-js/mermaid-cli` separately and setting `PANDA_MERMAID_CLI` to the absolute executable path. Do not enable this process adapter for untrusted hosted tenants. Without it, diagrams remain readable code fences. Hosted Mermaid requires isolated rendering infrastructure and resource controls. Optional package versions are not locked by the core lockfile; these integrations are experimental and require separate validation before release. Future renderers belong in the controlled technical adapter module, not a user-executable plugin marketplace.
