@@ -6,11 +6,15 @@ const validName=v=>typeof v==='string'&&/^[A-Za-z0-9_.-]{1,100}$/.test(v)&&v!=='
 export async function githubProjects(owner,names,fetcher=fetch,options={}){
  if(!validName(owner)||!Array.isArray(names)||!names.length||names.length>20||names.some(n=>!validName(n)))throw Error('Supply a GitHub owner and 1–20 repository names');
  const sections=[];
+ const deadline=AbortSignal.timeout(25000);
  for(const name of [...new Set(names)]){
   const url='https://api.github.com/repos/'+encodeURIComponent(owner)+'/'+encodeURIComponent(name);
-  const res=await fetcher(url,{headers:{Accept:'application/vnd.github+json','User-Agent':'PandaBlog',...(options.token?{Authorization:'Bearer '+options.token}:{})},redirect:'error',signal:AbortSignal.timeout(10000)});
+  const res=await fetcher(url,{headers:{Accept:'application/vnd.github+json','User-Agent':'PandaBlog',...(options.token?{Authorization:'Bearer '+options.token}:{})},redirect:'error',signal:AbortSignal.any([deadline,AbortSignal.timeout(10000)])});
   if(!res.ok)throw Error('GitHub returned HTTP '+res.status+' for '+name);
-  const raw=await res.text();if(Buffer.byteLength(raw)>256*1024)throw Error('Repository metadata exceeds limit');
+  const reader=res.body?.getReader();if(!reader)throw Error('Missing repository metadata');
+  const chunks=[];let size=0;
+  try{while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>256*1024){await reader.cancel();throw Error('Repository metadata exceeds limit');}chunks.push(Buffer.from(value));}}finally{reader.releaseLock();}
+  const raw=Buffer.concat(chunks).toString('utf8');
   const p=JSON.parse(raw);if((p.private!==false&&!(p.private===true&&options.token))||p.full_name?.toLowerCase()!==(owner+'/'+name).toLowerCase())throw Error('Unexpected or non-public repository');
   if(p.private===true){
    const fields=options.fields??[];
