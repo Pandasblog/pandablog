@@ -1,13 +1,14 @@
 import {mkdirSync,writeFileSync,renameSync,symlinkSync,rmSync,readdirSync,readlinkSync,realpathSync,lstatSync,chmodSync,readFileSync,linkSync} from 'node:fs';
 import {resolve,join,dirname} from 'node:path';
 import {createHash,randomUUID} from 'node:crypto';
+import {technicalVersion} from './technical.mjs';
 import {renderBlog,sharedFiles,origin,slug,platformPage} from './render.mjs';
 import {markdownFile} from '../studio/portable.mjs';
 import {publicationBatch,publicationIdentities,transact} from './store.mjs';
 export const limits=Object.freeze({files:14000,assetBytes:25*1024*1024,totalBytes:256*1024*1024});
 const hash=value=>createHash('sha256').update(value).digest('hex');
 // Invalidate all cached renderings after a renderer or dependency change.
-const rendererVersion=hash(Buffer.concat([readFileSync(new URL('./render.mjs',import.meta.url)),readFileSync(new URL('../package-lock.json',import.meta.url)),readFileSync(new URL('./store.mjs',import.meta.url)),readFileSync(new URL('./publish.mjs',import.meta.url))]));
+const rendererVersion=hash(Buffer.concat([readFileSync(new URL('./render.mjs',import.meta.url)),readFileSync(new URL('./technical.mjs',import.meta.url)),Buffer.from(technicalVersion),readFileSync(new URL('../package-lock.json',import.meta.url)),readFileSync(new URL('./store.mjs',import.meta.url)),readFileSync(new URL('./publish.mjs',import.meta.url))]));
 const renderKey=(base,brand)=>hash(JSON.stringify([1,rendererVersion,origin(base),origin(brand)]));
 function safePath(path){
   if(!/^[a-z0-9_./-]+$/.test(path)||path.split('/').some(x=>!x||x==='..'||x==='.'))throw Error('Unsafe artifact path');
