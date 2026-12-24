@@ -29,3 +29,7 @@ Run `node src/github-projects.mjs OWNER REPO1 REPO2` from the repository root. T
 Keep Markdown files in a Git repository, clone it locally, and use Panda's existing Markdown import workflow. Imported content is private until explicitly published. Export updated Markdown back to the checkout and commit it using Git. This is a manual workflow, not automated sync; existing slugs are not overwritten by bulk draft import. Hosted webhooks and authenticated automatic updates are still pending.
 
 Task list markers now render as static checked/unchecked symbols. No additional runtime dependency is introduced.
+
+## Personal-first homepage
+
+Use Personal homepage in Studio, or publish a standalone Markdown page with slug home. Its title and body replace the article-first homepage. Articles remain available in a separate Blog collection linked in navigation only when published articles exist. Other published pages remain optional navigation links. Withdraw the home page to restore the classic homepage. The home slug convention avoids a schema migration; an existing published standalone page with this slug will adopt the personal layout. The original /home/ URL remains accessible with a canonical link to the root. This uses the shared static page renderer, not arbitrary executable templates.
