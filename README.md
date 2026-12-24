@@ -1,10 +1,10 @@
 # Panda Blog ʕ◕ω◕ʔ
 
-**Less noise. More writing.**
+**Your corner of the web. Write, build, share.**
 
 Minimal by design. Fast by architecture. Independent by principle.
 
-Panda Blog is an independent, community-driven blogging platform in development. We aim to keep official hosted blogging free, without premium feature tiers or third-party advertising. Free access is a fundamental goal, not a promotional offer. Our [commitment](CHARTER.md#our-commitment) explains how we approach sustainable hosting.
+Panda Blog is a lightweight, static-first personal website and blogging engine in development. We aim to keep official hosted blogging free, without premium feature tiers or third-party advertising. Free access is a fundamental goal, not a promotional offer. Our [commitment](CHARTER.md#our-commitment) explains how we approach sustainable hosting.
 
 ## What makes Panda different?
 
@@ -16,6 +16,10 @@ Panda Blog is an independent, community-driven blogging platform in development.
 - **Your writing belongs to you:** Markdown import/export, static site exports, private source backups and draft-only recovery.
 - **Accessible by design:** responsive layouts, native HTML and support for common right-to-left languages.
 - **Small dependency footprint:** one direct runtime package, Markdown-it, with Node.js built-in SQLite, HTTP and cryptography.
+
+## Developer direction
+
+Panda aims to combine minimalist blogging with optional personal homepages, developer portfolios, Git-friendly Markdown and portable static output. The next milestone is being developed in [PR #3](https://github.com/Pandasblog/pandablog/pull/3). Its personal homepage and GitHub import features are not part of the released main branch yet.
 
 ## Architecture
 
@@ -80,6 +84,6 @@ Panda Blog's original core is source-available under Elastic License 2.0, not OS
 
 ## Acknowledgements
 
-Panda is inspired by Bear Blog, Pika, Obsidian, Hugo, Astro, WriteFreely, Mataroa, Publii, Blot and Pagefind. The current publishing foundation is independently implemented; historical MIT-licensed Bear Blog reference material and notices are documented in [PROVENANCE.md](PROVENANCE.md). Panda is not affiliated with or endorsed by Bear Blog.
+Panda is inspired by Bear Blog, Pika, Obsidian, Hugo, Astro, Eleventy, WriteFreely, Mataroa, Publii, Blot and Pagefind. The current publishing foundation is independently implemented; historical MIT-licensed Bear Blog reference material and notices are documented in [PROVENANCE.md](PROVENANCE.md). Panda is not affiliated with or endorsed by Bear Blog.
 
 [Feed the Panda](https://buymeacoffee.com/pandablog), if you would like to help support infrastructure costs.
