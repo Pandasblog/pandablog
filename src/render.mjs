@@ -33,6 +33,14 @@ function articleContent(source){
     const id='section-'+(headings.length+1)+'-'+key;
     t.attrSet('id',id);headings.push({id,text,level:Number(t.tag.slice(1))});
   }
+  for(let i=0;i<tokens.length;i++){
+    if(tokens[i].type!=='inline')continue;
+    const children=tokens[i].children??[];
+    if(tokens[i-2]?.type==='list_item_open'&&children[0]?.type==='text'){
+      const match=/^\[([ xX])\]\s+/.exec(children[0].content);
+      if(match){children[0].content=(match[1]===' '?'☐ ':'☑ ')+children[0].content.slice(match[0].length);}
+    }
+  }
   const html=md.renderer.render(tokens,md.options,env);
   // Count natural-language tokens and individual CJK characters without external libraries.
   const plain=tokens.filter(t=>t.type==='inline'||t.type==='fence'||t.type==='code_block').map(t=>t.content).join(' ');
