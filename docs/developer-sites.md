@@ -14,9 +14,18 @@ Example Projects page:
 ## Further adoption work (not implemented)
 
 - Optional structured project cards and explicit navigation ordering.
-- Optional public GitHub repository metadata import with bounded requests and manual selection; no private access by default.
 - Optional Git-based publishing, with explicit authorization and draft review.
-- Technical Markdown enhancements, accessible code highlighting and copy controls.
+- Further technical Markdown enhancements, accessible code highlighting and copy controls.
 - Custom domains, public accounts, tenant isolation and hosted publishing remain production gates.
 
 Keep static exports portable and ordinary public pages free of mandatory JavaScript. Do not expose the local Studio to the internet.
+
+## Public GitHub import
+
+Run `node src/github-projects.mjs OWNER REPO1 REPO2` from the repository root. This creates a new private projects.md file (never overwrites an existing file). Import it in Studio and review before publishing. Requests are limited to explicitly selected public repositories; no token is required. Stars are snapshots, not live counters.
+
+## Git-backed local authoring
+
+Keep Markdown files in a Git repository, clone it locally, and use Panda's existing Markdown import workflow. Imported content is private until explicitly published. Export updated Markdown back to the checkout and commit it using Git. This is a manual workflow, not automated sync; existing slugs are not overwritten by bulk draft import. Hosted webhooks and authenticated automatic updates are still pending.
+
+Task list markers now render as static checked/unchecked symbols. No additional runtime dependency is introduced.
