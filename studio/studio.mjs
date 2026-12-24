@@ -27,7 +27,7 @@ $('github-import').onclick=async()=>{
  if(posts.some(p=>p.slug==='projects')){say('A Projects page already exists. Export or edit it manually to avoid overwriting it.');return;}
  const owner=$('github-owner').value.trim(),names=$('github-repos').value.split(',').map(x=>x.trim()).filter(Boolean);
  const startEpoch=epoch,blog=activeBlog,button=$('github-import');button.disabled=true;
- try{say('Importing public GitHub projects…');const result=await api('github-projects',{owner,names});
+ try{say('Importing public GitHub projects…');const result=await api('github-projects',{owner,names,private:$('github-private').checked,fields:['name','description','language'].filter(field=>$('github-'+field).checked)});
  if(busy||epoch!==startEpoch||activeBlog!==blog||current||$('body').value.trim()||$('title').value.trim()||images.length){say('Editor changed; import discarded to protect your draft');return;}
  setFields(parseMarkdown(result.markdown,'projects.md'));changed();say('Projects imported. Review and save as a draft or publish locally.');
  }catch(e){say(e.message);}finally{button.disabled=false;}
