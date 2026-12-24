@@ -1,5 +1,7 @@
 import MarkdownIt from 'markdown-it';
+import {installTechnical,technicalCss} from './technical.mjs';
 const md = new MarkdownIt({html:false,linkify:false,typographer:false,maxNesting:20});
+installTechnical(md);
 export const esc = value => String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export const phrases=['A little Panda Blog','Published on Panda','Written with love, hosted by Panda','A corner of the Panda web'];
 export const mascots=['ʕ◕ω◕ʔ','●ᴥ●'];
@@ -112,4 +114,4 @@ export function platformPage(about=false){
   const title=about?'About Panda Blog':'Panda Blog';
   return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+title+'</title><link rel="stylesheet" href="/assets/panda.css"></head><body><header><a href="/">Panda Blog</a> · <a href="/about/">About</a></header><main><h1>'+title+'</h1><p>Less noise. More writing.</p><p>Panda aims to keep independent blogging free, fast and accessible.</p></main><footer><a href="'+supportUrl+'" rel="noopener noreferrer">Feed the Panda ʕ◕ω◕ʔ</a><p>Optional support helps cover Panda Blog’s infrastructure costs.</p></footer></body></html>';
 }
-export function sharedFiles(){return new Map([['assets/panda.css',css],['assets/search.js',searchScript],['404.html','<!doctype html><html lang="en"><meta charset="utf-8"><title>Not found</title><h1>Not found</h1><p>This page is unavailable.</p></html>'],['_headers','/*\n  Content-Security-Policy: default-src \'none\'; style-src \'self\'; script-src \'self\'; base-uri \'none\'; form-action \'none\'; frame-ancestors \'none\'\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: no-referrer\n  Cache-Control: public, max-age=60\n']]);}
+export function sharedFiles(){return new Map([['assets/panda.css',css+technicalCss],['assets/search.js',searchScript],['404.html','<!doctype html><html lang="en"><meta charset="utf-8"><title>Not found</title><h1>Not found</h1><p>This page is unavailable.</p></html>'],['_headers','/*\n  Content-Security-Policy: default-src \'none\'; style-src \'self\'; img-src data:; script-src \'self\'; base-uri \'none\'; form-action \'none\'; frame-ancestors \'none\'\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: no-referrer\n  Cache-Control: public, max-age=60\n']]);}
