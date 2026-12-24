@@ -27,6 +27,10 @@ Panda Blog is a lightweight, static-first personal website and blogging engine i
 
 See [developer websites](docs/developer-sites.md). These additions are part of [PR #3](https://github.com/Pandasblog/pandablog/pull/3), not a deployed service.
 
+## Appearance
+
+In Studio, open Appearance to select Classic blog, Personal website or Developer portfolio. Automatic layout and Original design preserve existing sites. Four additional CSS presets (Paper, Minimal, Terminal and Editorial) work across all layouts. Optional per-site custom CSS (16 KiB, external resource loading restricted) and footer branding are saved locally and included in static exports. Save and rebuild locally to apply changes. No additional mandatory dependencies or reader-side JavaScript.
+
 ## Architecture
 
 ```text
@@ -77,7 +81,7 @@ See the [local studio guide](docs/author-studio.md), [publishing foundation](doc
 
 ## Project status
 
-Development preview; not a production blogging service. Public accounts, tenant isolation, cross-device synchronization, hosted media, production deployment and browser-level validation remain outstanding. Backup recovery currently restores latest posts as private drafts, not their full publication history. Image attachments are local-only. Custom domains, configurable layouts and navigation, automatic Git publishing, advanced technical Markdown and per-user GitHub App authorization remain outstanding. Do not use the local installation-token integration in a multi-user service.
+Development preview; not a production blogging service. Public accounts, tenant isolation, cross-device synchronization, hosted media, production deployment and browser-level validation remain outstanding. Backup recovery currently restores latest posts as private drafts, not their full publication history. Image attachments are local-only. Custom domains, navigation ordering, automatic Git publishing, production validation of optional technical Markdown and per-user GitHub App authorization remain outstanding. Do not use the local installation-token integration in a multi-user service.
 
 Panda Blog's original core is source-available under Elastic License 2.0, not OSI-approved open source. External code contributions remain closed pending CLA activation.
 
