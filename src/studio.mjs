@@ -28,7 +28,7 @@ export function studio(db,root,base,brand){
       if(req.method==='GET'&&/^\/api\/posts\/[a-z0-9-]+$/.test(path)){const blog=slug(path.split('/').at(-1));response(200,db.prepare('SELECT slug,title,body,state,revision,published_at,tags,kind,pinned FROM posts WHERE blog=? ORDER BY published_at DESC,slug').all(blog).map(p=>({...p,tags:JSON.parse(p.tags),pinned:!!p.pinned})));return;}
       if(req.method!=='POST'||req.headers.origin!=='http://'+expected||!/^application\/json(?:\s*;|$)/i.test(req.headers['content-type']??'')){response(403,{error:'Invalid request origin or method'});return;}
       const input=await readJSON(req);
-      if(path==='/api/github-projects'){try{response(200,{markdown:await githubProjects(input.owner,input.names)});}catch(e){response(400,{error:'GitHub import failed. Check public repository names or try again later.'});}return;}
+      if(path==='/api/github-projects'){if(input.private===true&&!process.env.PANDA_GITHUB_INSTALLATION_TOKEN){response(400,{error:'Private import requires a configured GitHub App installation token.'});return;}try{response(200,{markdown:await githubProjects(input.owner,input.names,fetch,{token:input.private===true?process.env.PANDA_GITHUB_INSTALLATION_TOKEN:undefined,fields:Array.isArray(input.fields)?input.fields:[]})});}catch(e){response(400,{error:'GitHub import failed. Check public repository names or try again later.'});}return;}
       if(path==='/api/blog'){response(200,{slug:createBlog(db,input)});return;}
       if(path==='/api/save'){response(200,{revision:savePost(db,input.blog,input.post)});return;}
       if(path==='/api/preview'){if(typeof input.body!=='string'||Buffer.byteLength(input.body)>100*1024)throw Error('Invalid preview body');response(200,{html:markdown(input.body)});return;}
