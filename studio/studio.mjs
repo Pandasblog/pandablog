@@ -25,17 +25,17 @@ $('personal-home').onclick=async()=>{
  if(busy||!activeBlog){say('Select a blog first');return;}
  const existing=posts.find(p=>p.slug==='home');
  if(existing){if(existing.kind!=='page'){say('The home slug is already used by an article');return;}await select(existing);return;}
- if(current||$('title').value.trim()||$('body').value.trim()||images.length){say('Open an empty new post first to protect your draft');return;}
+ if(current||$('title').value.trim()||$('body').value.trim()||$('slug').value.trim()||$('tags').value.trim()||images.length){say('Open an empty new post first to protect your draft');return;}
  setFields({title:'Hi, I am '+(blogs.find(b=>b.slug===activeBlog)?.title??'') ,slug:'home',kind:'page',body:'Write a short introduction here.\n\n## Find me elsewhere\n\nAdd your links here.'});changed();say('Personal homepage draft ready. Publish to replace the article-first homepage.');
 };
 $('github-import').onclick=async()=>{
  if(busy||!activeBlog){say('Select a blog first');return;}
- if(current||$('body').value.trim()||$('title').value.trim()||images.length){say('Open an empty new post before importing projects');return;}
+ if(current||$('body').value.trim()||$('title').value.trim()||$('slug').value.trim()||$('tags').value.trim()||images.length){say('Open an empty new post before importing projects');return;}
  if(posts.some(p=>p.slug==='projects')){say('A Projects page already exists. Export or edit it manually to avoid overwriting it.');return;}
  const owner=$('github-owner').value.trim(),names=$('github-repos').value.split(',').map(x=>x.trim()).filter(Boolean);
  const startEpoch=epoch,blog=activeBlog,button=$('github-import');button.disabled=true;
  try{say('Importing public GitHub projects…');const result=await api('github-projects',{owner,names,private:$('github-private').checked,fields:['name','description','language'].filter(field=>$('github-'+field).checked)});
- if(busy||epoch!==startEpoch||activeBlog!==blog||current||$('body').value.trim()||$('title').value.trim()||images.length){say('Editor changed; import discarded to protect your draft');return;}
+ if(busy||epoch!==startEpoch||activeBlog!==blog||current||posts.some(p=>p.slug==='projects')||$('body').value.trim()||$('title').value.trim()||$('slug').value.trim()||$('tags').value.trim()||images.length){say('Editor changed; import discarded to protect your draft');return;}
  setFields(parseMarkdown(result.markdown,'projects.md'));changed();say('Projects imported. Review and save as a draft or publish locally.');
  }catch(e){say(e.message);}finally{button.disabled=false;}
 };
