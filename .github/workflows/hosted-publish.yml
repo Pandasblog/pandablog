@@ -1,0 +1,34 @@
+name: Panda hosted pilot static publication
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: panda-hosted-production-publication
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: panda-hosted-pilot
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm test
+      - run: npm install --global wrangler@4.177.0
+      - run: node hosted/publisher.mjs
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.PANDA_CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.PANDA_PAGES_UPLOAD_TOKEN }}
+          PANDA_STUDIO_ORIGIN: ${{ vars.PANDA_STUDIO_ORIGIN }}
+          PANDA_PUBLIC_ORIGIN: https://pandablog-6ed.pages.dev
+          PANDA_PAGES_PROJECT: pandablog
+          PANDA_PUBLISH_KEY: ${{ secrets.PANDA_PUBLISH_KEY }}
+          WRANGLER_SEND_METRICS: "false"

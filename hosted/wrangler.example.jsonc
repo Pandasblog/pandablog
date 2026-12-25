@@ -1,0 +1,14 @@
+{
+  "name": "panda-studio",
+  "main": "./worker.mjs",
+  "compatibility_date": "2026-12-19",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": { "directory": "../var/hosted-studio", "binding": "ASSETS", "run_worker_first": true },
+  "vars": {
+    "STUDIO_ORIGIN": "https://panda-studio.REPLACE-WITH-DEDICATED-SUBDOMAIN.workers.dev",
+    "PUBLIC_ORIGIN": "https://pandablog-6ed.pages.dev"
+  },
+  "ratelimits": [{ "name": "LOGIN_LIMIT", "namespace_id": "61001", "simple": { "limit": 10, "period": 60 } }, { "name": "STUDIO_LIMIT", "namespace_id": "61002", "simple": { "limit": 60, "period": 60 } }],
+  "d1_databases": [{ "binding": "DB", "database_name": "panda-hosted", "database_id": "REPLACE-WITH-DEDICATED-DATABASE-ID", "migrations_dir": "migrations" }]
+}
