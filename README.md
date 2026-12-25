@@ -25,7 +25,7 @@ Panda Blog is a lightweight, static-first personal website and blogging engine i
 - **GitHub projects:** import explicitly named public repositories into an editable Studio draft. Experimental private metadata import requires a manually configured short-lived installation token and explicit disclosure choices; it is local-only, not a hosted account connection.
 - **Git-friendly content:** Markdown files can be kept in a Git checkout and manually imported/exported. Automatic Git synchronization is not implemented.
 
-See [developer websites](docs/developer-sites.md). These additions are part of [PR #3](https://github.com/Pandasblog/pandablog/pull/3), not a deployed service.
+See [developer websites](docs/developer-sites.md). These additions were merged in [PR #3](https://github.com/Pandasblog/pandablog/pull/3). The local Studio remains available independently of hosted publishing.
 
 ## Appearance
 
@@ -78,6 +78,10 @@ PANDA_ORIGIN=https://pandablog-6ed.pages.dev PANDA_BRAND_ORIGIN=https://pandablo
 Open http://127.0.0.1:8090. Panda Studio is a private, single-owner local preview. Do not expose the studio or its database to the public internet. Publishing creates local static files, not a hosted blog.
 
 See the [local studio guide](docs/author-studio.md), [publishing foundation](docs/implementation-foundation.md) and [consolidated publishing guide](docs/consolidated-publishing.md) for details and limitations.
+
+## Hosted pilot
+
+The invitation-only hosted control plane and static publication operator are implemented in `hosted/`. The pilot separates author sessions and draft data in a dedicated D1 database from public static assets on a dedicated reader Worker. See [hosted pilot setup and release gates](docs/hosted-pilot.md). Hosted deployment and production sign-in/publication are not yet verified; general signup remains closed. See [independent review decisions](docs/GEMINI-REVIEW-DECISIONS.md).
 
 ## Project status
 

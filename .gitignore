@@ -4,3 +4,8 @@ var/
 *.sqlite-wal
 *.sqlite-shm
 .env
+# Local Cloudflare build, secrets and account configuration
+.wrangler/
+hosted/wrangler.jsonc
+hosted/.wrangler.local.jsonc
+.dev.vars*

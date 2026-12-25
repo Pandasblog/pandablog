@@ -1,3 +1,4 @@
+import {pathToFileURL} from 'node:url';
 import { createServer } from 'node:http';
 import { readFileSync, realpathSync, existsSync } from 'node:fs';
 import { resolve, dirname, join, sep } from 'node:path';
@@ -18,7 +19,7 @@ export function studio(db,root,base,brand){
     function response(status,data,type='application/json; charset=utf-8'){const body=type.startsWith('application/json')?JSON.stringify(data):data;res.writeHead(status,{...headers,'Content-Type':type,'Content-Length':Buffer.byteLength(body)});res.end(req.method==='HEAD'?undefined:body);}
     const expected='127.0.0.1:'+server.address().port;
     if(req.headers.host!==expected||req.headers['sec-fetch-site']==='cross-site'){response(403,{error:'Local access only'});return;}
-    const path=req.url;
+    const path=req.url.split('?')[0];
     try{
       if(assets.has(path)&&['GET','HEAD'].includes(req.method)){const [file,type]=assets.get(path);response(200,readFileSync(new URL(file,import.meta.url)),type);return;}
       if(req.method==='GET'&&path==='/api/session'){response(200,{token});return;}
@@ -38,7 +39,7 @@ export function studio(db,root,base,brand){
     }catch(e){response(400,{error: e.message==='Revision conflict'?'Revision conflict. Reload the post before saving.': (e.message.match(/^(Invalid|Use a bare|Pilot|Blog does not|Request too large|Static capacity|Asset exceeds)/)?e.message:'Operation failed. Check local data and configuration.')});}
   });server.requestTimeout=10000;server.headersTimeout=5000;return server;
 }
-if(process.argv[1]&&resolve(process.argv[1])===new URL(import.meta.url).pathname){
+if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url){
   process.umask(0o077);const data=physical(process.env.PANDA_DATA??'var/private'),root=physical(process.env.PANDA_PUBLIC??'var/public');
   if(!separate(data,root))throw Error('Private and public directories must be separate');
   const base=process.env.PANDA_ORIGIN,brand=process.env.PANDA_BRAND_ORIGIN;if(!base||!brand)throw Error('Set PANDA_ORIGIN and PANDA_BRAND_ORIGIN');

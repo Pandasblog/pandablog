@@ -33,3 +33,5 @@ test('single page personal website and draft homepage fallback',()=>{
  assert.doesNotMatch(files.get('blog/alex/index.html'),/>Blog<\/a>/);
  assert.match(render([item('home','Secret','page','draft')]).get('blog/alex/index.html'),/<h1>Alex<\/h1>/);
 });
+
+test('portfolio without home page links all writing and capped search',()=>{const posts=Array.from({length:25},(_,i)=>({...item('article-'+i,'Article '+i,'post'),body:'word '.repeat(6400)}));const files=renderBlog({...blog,layout:'developer'},posts,'https://example.com','https://example.com');assert.match(files.get('blog/alex/index.html'),/All writing/);assert.match(files.get('blog/alex/tags/blog/index.html'),/Article 24/);assert.ok(Buffer.byteLength(files.get('blog/alex/tags/search/index.html'))<50000);});

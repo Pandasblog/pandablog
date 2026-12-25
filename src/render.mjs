@@ -1,4 +1,6 @@
 import MarkdownIt from 'markdown-it';
+import {tagList} from './content-policy.mjs';
+export {tagList} from './content-policy.mjs';
 import {installTechnical,technicalCss} from './technical.mjs';
 const md = new MarkdownIt({html:false,linkify:false,typographer:false,maxNesting:20});
 installTechnical(md);
@@ -9,15 +11,6 @@ export const slug = value => {
   if(typeof value!=='string'||!/^[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$/.test(value)||['index','404','feed','atom','rss','sitemap','assets','admin','api','tags','robots'].includes(value)) throw Error('Invalid or reserved slug');
   return value;
 };
-export function tagList(values){
-  if(!Array.isArray(values)||values.length>8)throw Error('Invalid tags: up to eight per post');
-  return [...new Set(values.map(value=>{
-    if(typeof value!=='string')throw Error('Invalid tag');
-    const tag=value.normalize('NFC').trim().toLocaleLowerCase('en');
-    if(!tag||tag.length>40||!/^\p{L}[\p{L}\p{N}\p{M} _-]*$/u.test(tag))throw Error('Invalid tag');
-    return tag;
-  }))].sort();
-}
 const tagAnchor=tag=>'tag-'+Array.from(tag,c=>c.codePointAt(0).toString(16)).join('-');
 export function origin(value){
   const u=new URL(value);
@@ -78,7 +71,8 @@ export function renderBlog(blog,posts,baseOrigin,brandOrigin){
   const custom=blog.custom_css??'';if(custom)files.set(root.slice(1)+'appearance.css',custom);
   const navSections=sections.filter(p=>p!==personalHome);
   const navLinks=navSections.map(p=>'<a href="'+root+slug(p.slug)+'/">'+esc(p.title)+'</a>');
-  if(personalHome&&timeline.length)navLinks.push('<a href="'+root+'tags/blog/">Blog</a>');
+  const hasWritingIndex=!!timeline.length&&(!!personalHome||layout==='personal'||layout==='developer');
+  if(hasWritingIndex)navLinks.push('<a href="'+root+'tags/blog/">Blog</a>');
   const sectionNav=navLinks.length?'<nav class="site-nav" aria-label="Site pages">'+navLinks.join('')+'</nav>':'';
   const page=(title,body,url,description='')=>'<!doctype html><html lang="'+esc(blog.lang)+'" dir="'+direction+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(title)+'</title><meta name="description" content="'+esc(description)+'"><link rel="canonical" href="'+esc(url)+'"><link rel="alternate" type="application/rss+xml" href="'+home+'feed.xml"><link rel="stylesheet" href="/assets/panda.css">'+(custom?'<link rel="stylesheet" href="'+root+'appearance.css">':'')+'</head><body class="design-'+esc(design)+' layout-'+esc(layout)+'"><header><a href="'+root+'">'+esc(blog.title)+'</a>'+sectionNav+'</header><main>'+body+'</main>'+(blog.branding===0?'':'<footer><a href="'+esc(brand)+'">'+esc(mascots[blog.mascot]+' '+phrases[blog.footer])+'</a></footer>')+'</body></html>';
   const listItems=items=>items.map(p=>'<li><a href="'+root+slug(p.slug)+'/">'+esc(p.title)+'</a> <time datetime="'+esc(p.published_at)+'">'+esc(p.published_at.slice(0,10))+'</time></li>').join('');
@@ -90,16 +84,16 @@ export function renderBlog(blog,posts,baseOrigin,brandOrigin){
   if(layout==='personal'||layout==='developer'){
     const projects=sections.filter(p=>p.slug==='projects');const links=sections.filter(p=>p.slug!=='home'&&p.slug!=='projects');
     const intro=personalHome?'<article><h1>'+esc(personalHome.title)+'</h1>'+rendered.get(personalHome.slug).html+'</article>':'<h1>'+esc(blog.title)+'</h1><p>'+esc(blog.description)+'</p>';
-    files.set(root.slice(1)+'index.html',page(blog.title,intro+(layout==='developer'&&projects.length?'<section><h2>Projects</h2>'+rendered.get(projects[0].slug).html+'</section>':'')+(links.length?'<section><h2>Pages</h2><ul>'+listItems(links)+'</ul></section>':'')+(timeline.length?'<section><h2>Recent writing</h2><ul>'+listItems(timeline.slice(0,5))+'</ul></section>':''),home,blog.description));
+    files.set(root.slice(1)+'index.html',page(blog.title,intro+(layout==='developer'&&projects.length?'<section><h2>Projects</h2>'+rendered.get(projects[0].slug).html.replace(/<(\/?)h([1-5])(?=[ >])/g,(_,close,level)=>'<'+close+'h'+(Number(level)+1))+'</section>':'')+(links.length?'<section><h2>Pages</h2><ul>'+listItems(links)+'</ul></section>':'')+(timeline.length?'<section><h2>Recent writing</h2><ul>'+listItems(timeline.slice(0,5))+'</ul><p><a href="'+root+'tags/blog/">All writing</a></p>'+catalogue+searchLink+'</section>':''),home,blog.description));
   }
   if(personalHome){
     if(layout==='auto')files.set(root.slice(1)+'index.html',page(blog.title,'<article><h1>'+esc(personalHome.title)+'</h1>'+rendered.get(personalHome.slug).html+'</article>',home,blog.description));
-    if(timeline.length)files.set(root.slice(1)+'tags/blog/index.html',page('Blog | '+blog.title,'<h1>Blog</h1>'+catalogue+searchLink+'<ul>'+listItems(timeline)+'</ul>',home+'tags/blog/'));
   }
+  if(hasWritingIndex)files.set(root.slice(1)+'tags/blog/index.html',page('Blog | '+blog.title,'<h1>Blog</h1>'+catalogue+searchLink+'<ul>'+listItems(timeline)+'</ul>',home+'tags/blog/'));
   if(tags.size)files.set(root.slice(1)+'tags/index.html',page('Topics | '+blog.title,'<h1>Topics</h1>'+[...tags].sort(([a],[b])=>a.localeCompare(b)).map(([tag,items])=>'<section id="'+tagAnchor(tag)+'"><h2>'+esc(tag)+'</h2><ul>'+listItems(items)+'</ul></section>').join(''),home+'tags/'));
   if(publicPosts.length>1){
-    const items=publicPosts.map(p=>'<li data-search="'+esc([p.title,...tagList(JSON.parse(p.tags??'[]')),rendered.get(p.slug).searchable].join(' '))+'"><a href="'+root+p.slug+'/">'+esc(p.title)+'</a></li>').join('');
-    files.set(root.slice(1)+'tags/search/index.html',page('Search | '+blog.title,'<h1>Search this blog</h1><label for="search-query">Search title and text</label> <input type="search" id="search-query" maxlength="200" autocomplete="off"><p id="search-count" role="status"></p><ul id="search-results">'+items+'</ul><noscript>Use your browser Find command to search the titles.</noscript><script src="/assets/search.js" defer></script>',home+'tags/search/'));
+    const items=publicPosts.map(p=>'<li data-search="'+esc([p.title,...tagList(JSON.parse(p.tags??'[]')),rendered.get(p.slug).headings.map(h=>h.text).join(' ').slice(0,300),rendered.get(p.slug).searchable.slice(0,400)].join(' '))+'"><a href="'+root+p.slug+'/">'+esc(p.title)+'</a></li>').join('');
+    files.set(root.slice(1)+'tags/search/index.html',page('Search | '+blog.title,'<h1>Search this blog</h1><label for="search-query">Search title, tags, headings and excerpt</label> <input type="search" id="search-query" maxlength="200" autocomplete="off"><p id="search-count" role="status"></p><ul id="search-results">'+items+'</ul><noscript>Use your browser Find command to search the titles.</noscript><script src="/assets/search.js" defer></script>',home+'tags/search/'));
   }
   for(const p of publicPosts){
     const url=p===personalHome?home:home+slug(p.slug)+'/', article=rendered.get(p.slug);
@@ -108,12 +102,13 @@ export function renderBlog(blog,posts,baseOrigin,brandOrigin){
     const metadata=p.kind==='page'?'':'<p><time datetime="'+esc(p.published_at)+'">'+esc(p.published_at.slice(0,10))+'</time> · '+article.minutes+' min read</p>';
     const links=[newer?'<a rel="next" href="'+root+slug(newer.slug)+'/">Newer: '+esc(newer.title)+'</a>':'',older?'<a rel="prev" href="'+root+slug(older.slug)+'/">Older: '+esc(older.title)+'</a>':''].filter(Boolean);
     const nav=links.length?'<nav class="post-neighbours" aria-label="More posts">'+links.join('')+'</nav>':'';
-    files.set(root.slice(1)+p.slug+'/index.html',page(p.title+' | '+blog.title,'<article><h1>'+esc(p.title)+'</h1>'+metadata+tagLinks+articleNavigation(article.headings)+article.html+'</article>'+nav,url));
+    files.set(root.slice(1)+p.slug+'/index.html',page(p.title+' | '+blog.title,'<article><h1>'+esc(p.title)+'</h1>'+metadata+tagLinks+articleNavigation(article.headings)+article.html+'</article>'+nav,url,article.searchable.replace(/\s+/gu,' ').trim().slice(0,160)));
   }
+  const feedContent=p=>{const a=rendered.get(p.slug);return Buffer.byteLength(a.html)<=16384?a.html:'<p>'+esc(a.searchable.slice(0,2000))+'… <a href="'+home+p.slug+'/">Read the complete article</a></p>'};
   const xml='<?xml version="1.0" encoding="UTF-8"?>';
-  files.set(root.slice(1)+'feed.xml',xml+'<rss version="2.0"><channel><title>'+esc(blog.title)+'</title><link>'+home+'</link><description>'+esc(blog.description)+'</description>'+timeline.slice(0,50).map(p=>'<item><title>'+esc(p.title)+'</title><link>'+home+p.slug+'/</link><guid>'+home+p.slug+'/</guid><pubDate>'+new Date(p.published_at).toUTCString()+'</pubDate><description>'+esc(rendered.get(p.slug).html)+'</description></item>').join('')+'</channel></rss>');
-  files.set(root.slice(1)+'atom.xml',xml+'<feed xmlns="http://www.w3.org/2005/Atom"><id>'+home+'</id><title>'+esc(blog.title)+'</title><updated>'+(timeline[0]?.published_at??blog.created_at)+'</updated><link href="'+home+'"/><link rel="self" href="'+home+'atom.xml"/><author><name>'+esc(blog.title)+'</name></author>'+timeline.slice(0,50).map(p=>'<entry><id>'+home+p.slug+'/</id><title>'+esc(p.title)+'</title><link href="'+home+p.slug+'/"/><updated>'+esc(p.published_at)+'</updated><content type="html">'+esc(rendered.get(p.slug).html)+'</content></entry>').join('')+'</feed>');
-  files.set(root.slice(1)+'sitemap.xml',xml+'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+[home,...(tags.size?[home+'tags/']:[]),...(personalHome&&timeline.length?[home+'tags/blog/']:[]),...publicPosts.filter(p=>p!==personalHome).map(p=>home+p.slug+'/')].map(u=>'<url><loc>'+esc(u)+'</loc></url>').join('')+'</urlset>');
+  files.set(root.slice(1)+'feed.xml',xml+'<rss version="2.0"><channel><title>'+esc(blog.title)+'</title><link>'+home+'</link><description>'+esc(blog.description)+'</description>'+timeline.slice(0,50).map(p=>'<item><title>'+esc(p.title)+'</title><link>'+home+p.slug+'/</link><guid>'+home+p.slug+'/</guid><pubDate>'+new Date(p.published_at).toUTCString()+'</pubDate><description>'+esc(feedContent(p))+'</description></item>').join('')+'</channel></rss>');
+  files.set(root.slice(1)+'atom.xml',xml+'<feed xmlns="http://www.w3.org/2005/Atom"><id>'+home+'</id><title>'+esc(blog.title)+'</title><updated>'+(timeline[0]?.published_at??blog.created_at)+'</updated><link href="'+home+'"/><link rel="self" href="'+home+'atom.xml"/><author><name>'+esc(blog.title)+'</name></author>'+timeline.slice(0,50).map(p=>'<entry><id>'+home+p.slug+'/</id><title>'+esc(p.title)+'</title><link href="'+home+p.slug+'/"/><updated>'+esc(p.published_at)+'</updated><content type="html">'+esc(feedContent(p))+'</content></entry>').join('')+'</feed>');
+  files.set(root.slice(1)+'sitemap.xml',xml+'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+[home,...(tags.size?[home+'tags/']:[]),...(hasWritingIndex?[home+'tags/blog/']:[]),...publicPosts.filter(p=>p!==personalHome).map(p=>home+p.slug+'/')].map(u=>'<url><loc>'+esc(u)+'</loc></url>').join('')+'</urlset>');
   return files;
 }
 export const supportUrl='https://buymeacoffee.com/pandablog';
@@ -121,6 +116,6 @@ export function platformPage(about=false){
   const title=about?'About Panda Blog':'Panda Blog';
   return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+title+'</title><link rel="stylesheet" href="/assets/panda.css"></head><body><header><a href="/">Panda Blog</a> · <a href="/about/">About</a></header><main><h1>'+title+'</h1><p>Less noise. More writing.</p><p>Panda aims to keep independent blogging free, fast and accessible.</p></main><footer><a href="'+supportUrl+'" rel="noopener noreferrer">Feed the Panda ʕ◕ω◕ʔ</a><p>Optional support helps cover Panda Blog’s infrastructure costs.</p></footer></body></html>';
 }
-export function sharedFiles(){return new Map([['assets/panda.css',css+technicalCss+appearanceCss],['assets/search.js',searchScript],['404.html','<!doctype html><html lang="en"><meta charset="utf-8"><title>Not found</title><h1>Not found</h1><p>This page is unavailable.</p></html>'],['_headers','/*\n  Content-Security-Policy: default-src \'none\'; style-src \'self\'; img-src data:; script-src \'self\'; base-uri \'none\'; form-action \'none\'; frame-ancestors \'none\'\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: no-referrer\n  Cache-Control: public, max-age=60\n']]);}
+export function sharedFiles(){return new Map([['assets/panda.css',css+technicalCss+appearanceCss],['assets/search.js',searchScript],['404.html','<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Not found</title><link rel="stylesheet" href="/assets/panda.css"></head><body><main><h1>Not found</h1><p>This page is unavailable.</p><a href="/">Panda Blog</a></main></body></html>'],['_headers','/*\n  Content-Security-Policy: default-src \'none\'; style-src \'self\'; img-src data:; script-src \'self\'; base-uri \'none\'; form-action \'none\'; frame-ancestors \'none\'\n  X-Content-Type-Options: nosniff\n  X-Frame-Options: DENY\n  Permissions-Policy: camera=(), microphone=(), geolocation=()\n  Referrer-Policy: no-referrer\n  Cache-Control: public, max-age=60\n']]);}
 
 const appearanceCss=`body:not(.design-classic){color-scheme:light;background:var(--background);color:var(--text);max-width:var(--content-width,42rem);font-family:var(--typeface,system-ui,sans-serif)}body:not(.design-classic) a{color:var(--accent)}.design-paper{--background:#faf8f2;--text:#33332e;--accent:#526c49;--typeface:Georgia,serif}.design-minimal{--background:#fff;--text:#222;--accent:#315e9a}.design-terminal{color-scheme:dark!important;--background:#161b22;--text:#d6e2d6;--accent:#7ee787;--typeface:ui-monospace,monospace}.design-editorial{--background:#f3eee6;--text:#302821;--accent:#9a493a;--typeface:Georgia,serif;--content-width:46rem}.layout-developer main>section,.layout-personal main>section{margin-top:2rem}`;

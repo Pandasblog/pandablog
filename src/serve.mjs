@@ -1,3 +1,4 @@
+import {pathToFileURL} from 'node:url';
 // Local preview only. Production can use the static-only CDN or nginx.
 import {createServer} from 'node:http';
 import {readFile,realpath,stat} from 'node:fs/promises';
@@ -34,7 +35,7 @@ export function preview(publicRoot){
     }
   });
 }
-if(process.argv[1]&&resolve(process.argv[1])===new URL(import.meta.url).pathname){
+if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url){
   const port=Number(process.env.PORT??8080);
   preview(resolve(process.env.PANDA_PUBLIC??'var/public')).listen(port,'127.0.0.1',()=>console.log('Local static preview: http://127.0.0.1:'+port));
 }
