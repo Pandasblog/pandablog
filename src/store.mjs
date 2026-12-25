@@ -2,6 +2,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {mkdirSync} from 'node:fs';
 import {dirname} from 'node:path';
 import {slug,phrases,mascots,tagList} from './render.mjs';
+import {cleanText} from './content-policy.mjs';
 export const schema=`
 PRAGMA foreign_keys=ON;
 CREATE TABLE IF NOT EXISTS blogs(slug TEXT PRIMARY KEY,title TEXT NOT NULL,description TEXT NOT NULL,lang TEXT NOT NULL,footer INTEGER NOT NULL,mascot INTEGER NOT NULL,created_at TEXT NOT NULL);
@@ -10,7 +11,7 @@ CREATE TABLE IF NOT EXISTS revisions(blog TEXT NOT NULL,slug TEXT NOT NULL,revis
 CREATE TABLE IF NOT EXISTS publication_cache(root TEXT PRIMARY KEY,release TEXT NOT NULL,render_key TEXT NOT NULL,metadata TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS outbox(id INTEGER PRIMARY KEY AUTOINCREMENT,blog TEXT NOT NULL,slug TEXT NOT NULL,revision INTEGER NOT NULL,status TEXT NOT NULL DEFAULT 'queued' CHECK(status IN ('queued','published')),UNIQUE(blog,slug,revision));
 `;
-const bounded=(v,n)=>{if(typeof v!=='string'||Buffer.byteLength(v)>n||/[\x00-\x08\x0b\x0c\x0e-\x1f]/.test(v))throw Error('Invalid text or text limit exceeded');return v;};
+const bounded=(v,n)=>{if(!cleanText(v,n))throw Error('Invalid text or text limit exceeded');return v;};
 export function openStore(path){mkdirSync(dirname(path),{recursive:true,mode:0o700});const db=new DatabaseSync(path);db.exec('PRAGMA journal_mode=WAL; PRAGMA busy_timeout=5000;'+schema);
   // Add metadata to existing databases without rewriting revision history.
   transact(db,()=>{for(const table of ['posts','revisions']){
@@ -35,7 +36,7 @@ function savePostInTransaction(db,blog,input){
     if(!old&&db.prepare('SELECT count(*) AS n FROM posts WHERE blog=?').get(blog).n>=50)throw Error('Pilot post quota reached');
     const tags=JSON.stringify(tagList(input.tags??JSON.parse(old?.tags??'[]'))),kind=input.kind??old?.kind??'post',pinned=input.pinned??!!old?.pinned;
     if(!['post','page'].includes(kind)||typeof pinned!=='boolean')throw Error('Invalid post type or pinned flag');
-    const revision=input.expectedRevision+1,published=state==='published'?(old?.published_at??new Date().toISOString()):null;
+    const revision=input.expectedRevision+1,published=old?.published_at??(state==='published'?new Date().toISOString():null);
     db.prepare('INSERT INTO posts(blog,slug,revision,title,body,state,published_at,tags,kind,pinned) VALUES(?,?,?,?,?,?,?,?,?,?) ON CONFLICT(blog,slug) DO UPDATE SET revision=excluded.revision,title=excluded.title,body=excluded.body,state=excluded.state,published_at=excluded.published_at,tags=excluded.tags,kind=excluded.kind,pinned=excluded.pinned').run(blog,id,revision,title,body,state,published,tags,kind,+pinned);
     db.prepare('INSERT INTO revisions(blog,slug,revision,title,body,state,published_at,tags,kind,pinned) VALUES(?,?,?,?,?,?,?,?,?,?)').run(blog,id,revision,title,body,state,published,tags,kind,+pinned);
     // Keep the currently deployed revision visible when saving a private draft.

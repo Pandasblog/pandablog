@@ -131,3 +131,5 @@ test('precomputed reading time, unique heading anchors and navigation exclude dr
  assert.match(html,/Another post/);assert.doesNotMatch(html,/Secret heading|<script/);
  const rss=files.get('blog/one/feed.xml');assert.match(rss,/Heading/);
 });
+
+test('local draft and republish retain original published_at',t=>{const {db}=setup(t);savePost(db,'one',post(0,'published'));const date=publication(db,'one')[0].published_at;savePost(db,'one',post(1,'draft'));savePost(db,'one',post(2,'published'));assert.equal(publication(db,'one')[0].published_at,date);});

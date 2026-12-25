@@ -81,7 +81,7 @@ See the [local studio guide](docs/author-studio.md), [publishing foundation](doc
 
 ## Hosted pilot
 
-The invitation-only hosted control plane and static publication operator are implemented in `hosted/`. The pilot separates author sessions and draft data in a dedicated D1 database from public static assets on Pages. See [hosted pilot setup and release gates](docs/hosted-pilot.md). Hosted deployment and production sign-in/publication are not yet verified; general signup remains closed.
+The invitation-only hosted control plane and static publication operator are implemented in `hosted/`. The pilot separates author sessions and draft data in a dedicated D1 database from public static assets on a dedicated reader Worker. See [hosted pilot setup and release gates](docs/hosted-pilot.md). Hosted deployment and production sign-in/publication are not yet verified; general signup remains closed. See [independent review decisions](docs/GEMINI-REVIEW-DECISIONS.md).
 
 ## Project status
 

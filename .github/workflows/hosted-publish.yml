@@ -1,6 +1,11 @@
 name: Panda hosted pilot static publication
 on:
   workflow_dispatch:
+    inputs:
+      retry_blocked:
+        description: Rebuild even if a previous generation was blocked
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -26,9 +31,10 @@ jobs:
       - run: node hosted/publisher.mjs
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.PANDA_CLOUDFLARE_ACCOUNT_ID }}
-          CLOUDFLARE_API_TOKEN: ${{ secrets.PANDA_PAGES_UPLOAD_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.PANDA_READER_DEPLOY_TOKEN }}
           PANDA_STUDIO_ORIGIN: ${{ vars.PANDA_STUDIO_ORIGIN }}
-          PANDA_PUBLIC_ORIGIN: https://pandablog-6ed.pages.dev
-          PANDA_PAGES_PROJECT: pandablog
+          PANDA_PUBLIC_ORIGIN: ${{ vars.PANDA_PUBLIC_ORIGIN }}
+          PANDA_READER_WORKER: panda-reader
           PANDA_PUBLISH_KEY: ${{ secrets.PANDA_PUBLISH_KEY }}
+          PANDA_FORCE_PUBLISH: ${{ inputs.retry_blocked }}
           WRANGLER_SEND_METRICS: "false"

@@ -42,3 +42,7 @@ test('backup restoration is private, transactional and never overwrites an exist
  assert.match(readFileSync(join(backup,'hello.md'),'utf8'),/tags: \["notes"\]/);
  createBlog(db,{slug:'two',title:'Two'});assert.equal(restoreDrafts(db,'two',join(backup,'backup.json')).length,2);assert.equal(publication(db,'two').length,0);assert.equal(db.prepare('SELECT body FROM posts WHERE blog=? AND slug=?').get('two','hidden').body,'Private note');assert.throws(()=>restoreDrafts(db,'two',join(backup,'backup.json')),/conflict/);
 });
+test('safe subset supports multiline tags, quoted text, non-ASCII file names',()=>{
+ const result=parseMarkdown("---\ntitle: 'Panda''s blog'\ntags:\n  - alpha\n  - 'two words'\n---\n\nHello", '日本語.md');
+ assert.equal(result.title,"Panda's blog");assert.deepEqual(result.tags,['alpha','two words']);assert.match(result.slug,/^post-[a-z0-9]+$/);
+});
