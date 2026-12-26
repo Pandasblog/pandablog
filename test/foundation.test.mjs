@@ -131,3 +131,17 @@ test('precomputed reading time, unique heading anchors and navigation exclude dr
  assert.match(html,/Another post/);assert.doesNotMatch(html,/Secret heading|<script/);
  const rss=files.get('blog/one/feed.xml');assert.match(rss,/Heading/);
 });
+
+test('failed publication cache update restores active release and leaves intent queued',t=>{
+ const {db,root}=setup(t);
+ savePost(db,'one',post(0,'published'));const first=publish(db,root,base,brand);
+ savePost(db,'one',post(1,'withdrawn'));
+ db.exec("CREATE TRIGGER reject_cache_update BEFORE UPDATE ON publication_cache BEGIN SELECT RAISE(ABORT, 'injected cache failure'); END;");
+ assert.throws(()=>publish(db,root,base,brand),/injected cache failure/);
+ assert.equal(existsSync(join(root,'current/blog/one/hello/index.html')),true);
+ assert.equal(db.prepare('SELECT release FROM publication_cache').get().release,first.release);
+ assert.equal(db.prepare("SELECT count(*) n FROM outbox WHERE status='queued'").get().n,1);
+ db.exec('DROP TRIGGER reject_cache_update');
+ publish(db,root,base,brand);
+ assert.equal(existsSync(join(root,'current/blog/one/hello/index.html')),false);
+});
