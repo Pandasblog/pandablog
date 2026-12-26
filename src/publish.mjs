@@ -97,10 +97,11 @@ function previousCache(db,root,active,key){
 export function publish(db,root,base,brand){
   const key=renderKey(base,brand);root=resolve(root);mkdirSync(root,{recursive:true});root=realpathSync(root);chmodSync(root,0o755);
   const current=join(root,'current'),release='release-'+randomUUID(),temp=join(root,release),next=join(root,'.next-'+randomUUID());
-  let activated=false;
+  let activated=false, committed=false, previous=null;
   try{
-    return transact(db,()=>{
+    const result=transact(db,()=>{
       const active=readActive(current),prior=previousCache(db,root,active,key);
+      previous=active;
       const blogs=db.prepare('SELECT * FROM blogs ORDER BY slug').all();
       const ids=new Map(blogs.map(b=>[b.slug,[]]));
       for(const id of publicationIdentities(db))ids.get(id.blog)?.push(id);
@@ -145,10 +146,23 @@ export function publish(db,root,base,brand){
       symlinkSync(release,next,'dir');renameSync(next,current);activated=true;
       db.prepare('INSERT INTO publication_cache VALUES(?,?,?,?) ON CONFLICT(root) DO UPDATE SET release=excluded.release,render_key=excluded.render_key,metadata=excluded.metadata').run(root,release,key,JSON.stringify({fingerprints,entries}));
       db.prepare("UPDATE outbox SET status='published' WHERE status='queued'").run();
-      for(const name of readdirSync(root))if(/^release-[0-9a-f-]{36}$/.test(name)&&name!==release)rmSync(join(root,name),{recursive:true,force:true});
       return {release,...summary,noOp:false,manifest:entries};
     });
-  }finally{rmSync(next,{force:true});if(!activated)rmSync(temp,{recursive:true,force:true});}
+    committed=true;
+    // Garbage collection is best effort and must never roll back publication.
+    if(activated){
+      try{for(const name of readdirSync(root))if(/^release-[0-9a-f-]{36}$/.test(name)&&name!==release)rmSync(join(root,name),{recursive:true,force:true});}catch{/* Retain old releases for later cleanup. */}
+    }
+    return result;
+  }finally{
+    if(activated&&!committed){
+      // SQLite rolled back: restore the former public pointer before deleting the candidate.
+      if(previous){const rollback=join(root,'.rollback-'+randomUUID());symlinkSync(previous,rollback,'dir');try{renameSync(rollback,current);}finally{rmSync(rollback,{force:true});}}
+      else rmSync(current,{force:true});
+    }
+    rmSync(next,{force:true});
+    if(!committed)rmSync(temp,{recursive:true,force:true});
+  }
 }
 export function publicationStatus(db,root){
   const active=readActive(join(root,'current'));
