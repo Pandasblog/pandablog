@@ -31,7 +31,9 @@ test('hosted session, cross-origin mutation, tenant isolation and draft-only acc
  assert.equal((await f.req('/api/blogs',{cookie:a.cookie})).status,403);
  assert.equal((await f.req('/internal/blog/alice')).status,404);
  const pub=await (await f.req('/internal/blog/alice',{key:publishKey})).json();assert.equal(pub.posts.length,0);assert.ok(!JSON.stringify(pub).includes('alice private'));
- const logout=await f.req('/auth/logout',{method:'POST',cookie:a.cookie});assert.equal(logout.status,303);assert.equal((await f.req('/api/session',{cookie:a.cookie})).status,401);
+ assert.equal((await f.req('/auth/logout',{method:'POST',cookie:a.cookie})).status,403);
+ assert.equal((await f.req('/api/session',{cookie:a.cookie})).status,200);
+ const logout=await f.req('/auth/logout',{method:'POST',cookie:a.cookie,csrf:a.csrf});assert.equal(logout.status,303);assert.equal((await f.req('/api/session',{cookie:a.cookie})).status,401);
  f.sql.close();
 });
 test('published revision survives draft, conflicts rejected, withdrawal excludes it; snapshot and acknowledgement',async()=>{
