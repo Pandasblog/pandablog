@@ -89,7 +89,10 @@ export default {async fetch(req,env){
  const session=await auth(req,db);
  if(!session)return p.startsWith('/api/')?error('Sign in to Panda Studio',401):redirect('/login.html');
  if(p.startsWith('/api/')&&(!env.STUDIO_LIMIT||!(await env.STUDIO_LIMIT.limit({key:session.owner})).success))return error('Please wait before making another request',429);
- if(p==='/auth/logout'&&req.method==='POST'){await query(db,'DELETE FROM sessions WHERE hash=?',session.hash).run();return redirect('/login.html',{'Set-Cookie':cookie('',0)})}
+ if(p==='/auth/logout'&&req.method==='POST'){
+  if(!await equalSecret(session.csrf,req.headers.get('x-panda-token')))return error('Invalid session',403);
+  await query(db,'DELETE FROM sessions WHERE hash=?',session.hash).run();return redirect('/login.html',{'Set-Cookie':cookie('',0)});
+ }
  if(!p.startsWith('/api/')){
   if(!['/','/index.html','/studio.mjs','/drafts.mjs','/portable.mjs'].includes(p)&&!/^\/markdown-it\.[a-f0-9]{16}\.js$/.test(p)||!['GET','HEAD'].includes(req.method))return error('Not found',404);
   const html=p==='/'||p==='/index.html';const asset=await env.ASSETS.fetch(html?new Request(origin+'/index.html',req):req);return new Response(asset.body,{status:asset.status,headers:{...NO_STORE,'Content-Type':html?'text/html; charset=utf-8':'text/javascript; charset=utf-8'}});
